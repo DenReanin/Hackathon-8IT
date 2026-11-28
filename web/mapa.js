@@ -1,6 +1,7 @@
 const canvas = document.querySelector('#map');
 const ctx = canvas.getContext('2d');
-const camera = {x:815,y:676,angle:0,pitch:0.66,zoom:1};
+const inclinacionInicial = 0.48;
+const camera = {x:815,y:676,angle:0,pitch:inclinacionInicial,zoom:1};
 const pointers = new Map();
 let width, height, scale, selected = null, pins = [], gesture, dragged = false;
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
@@ -34,15 +35,15 @@ function shape(points, fill, stroke, weight=1, closed=true) {
   if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=weight;ctx.stroke();}
 }
 function building(footprint) {
-  const base=footprint.map(p=>project(p)),roof=footprint.map(p=>project(p,12));
+  const base=footprint.map(p=>project(p)),roof=footprint.map(p=>project(p,8));
   for(let i=0;i<base.length;i++){
     const j=(i+1)%base.length;
     if(base[j][0]<base[i][0]){
-      const shade=base[j][1]<base[i][1]?'#cbd1d1':'#dadfdd';
+      const shade=base[j][1]<base[i][1]?'#c3cbc5':'#d0d6cf';
       shape([base[i],base[j],roof[j],roof[i]],shade,'#bac3c0',0.4);
     }
   }
-  shape(roof,'#f8f9f6','#d6dbd7',0.55);
+  shape(roof,'#e1e4de','#cbd0c8',0.55);
 }
 function draw() {
   if(!width||!height) return;
@@ -53,14 +54,14 @@ function draw() {
     // A fixed fit per view prevents the zoom from breathing while rotating.
     const angle=narrow && !selectedCrossing ? -0.91 : -0.12;
     const c=Math.abs(Math.cos(angle)),sn=Math.abs(Math.sin(angle));
-    scale=Math.min((width-42)/(w*c+h*sn),(height-60)/((w*sn+h*c)*Math.cos(0.66)))*camera.zoom;
+    scale=Math.min((width-42)/(w*c+h*sn),(height-60)/((w*sn+h*c)*Math.cos(inclinacionInicial)))*camera.zoom;
   } else scale=(narrow ? Math.min(width/520,height/780) : Math.min(width/1060,height/435))*camera.zoom;
   ctx.clearRect(0,0,width,height);
   ctx.lineJoin='round';ctx.lineCap='round';
   plano.isletas.forEach(p=>shape(p.map(v=>project(v)),'#e7e9e3','#c4cbc5'));
-  plano.manzanas.forEach(p=>shape(p.map(v=>project(v)),'#ebece6','#d4d8d2'));
+  plano.manzanas.forEach(p=>shape(p.map(v=>project(v)),'#f1f1eb','#d9ddd5'));
   ctx.save();
-  ctx.shadowColor='rgba(52,66,62,.14)';ctx.shadowBlur=6*scale;
+  ctx.shadowColor='rgba(52,66,62,.08)';ctx.shadowBlur=2*scale;
   ctx.shadowOffsetX=2*scale;ctx.shadowOffsetY=3*scale;
   for(const footprint of plano.edificios)shape(footprint.map(p=>project(p)),'#c8ceca');
   ctx.restore();
@@ -74,33 +75,34 @@ function draw() {
       return;
     }
     const area=t.zona.map(p=>project(p));
-    shape(area,'#fae6c4','#af7137',0.95);
+    shape(area,'#f4d5c4','#b87f61',0.95);
     ctx.save();ctx.clip();
     const x=area.map(p=>p[0]),y=area.map(p=>p[1]),top=Math.min(...y),bottom=Math.max(...y);
     for(let a=Math.min(...x)-bottom+top;a<Math.max(...x)+5;a+=8){
-      shape([[a,bottom],[a+bottom-top,top]],null,'#c58650',1.1,false);
+      shape([[a,bottom],[a+bottom-top,top]],null,'#d79b7b',1.1,false);
     }
     ctx.restore();
 
-    const band = clamp(6.5 * scale, narrow ? 5.5 : 7.5, 21);
+    const band = clamp(5.1 * scale, narrow ? 4.5 : 6.2, 17);
     const paths = t.lineas.map(line => line.map(p => project(p)));
     // Paint all outlines first so junctions read as one pedestrian corridor.
     paths.forEach(path => shape(path, null, '#fff', band + 3.5, false));
-    paths.forEach(path => shape(path, null, '#173996', band + 1.8, false));
     paths.forEach((path, j) => {
-      shape(path, null, '#4676ee', band, false);
+      shape(path, null, '#2377aa', band, false);
       const line = flowLines[i][j];
       line.setAttribute('points', path.map(point => point.join(',')).join(' '));
       line.style.visibility = 'visible';
     });
-    dibujarCerramiento(t.zona,selected !== null);
+    const ref=referencias[t.id];
+    dibujarCerramiento(t.zona,ref.ladosModulares,selected !== null);
+    ref.jersey.forEach(dibujarJersey);
     if(selected !== null){
-      dibujarReferencias(referencias[t.id],used);
+      dibujarReferencias(ref,used);
       return;
     }
     const [px,py]=project(t.centro), cy=py-23;
-    shape([[px,py],[px,cy]],null,'#174bea',2,false);
-    ctx.beginPath();ctx.arc(px,cy,12,0,Math.PI*2);ctx.fillStyle='#174bea';ctx.fill();
+    shape([[px,py],[px,cy]],null,'#206b96',2,false);
+    ctx.beginPath();ctx.arc(px,cy,12,0,Math.PI*2);ctx.fillStyle='#206b96';ctx.fill();
     ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke();ctx.textAlign='center';ctx.fillStyle='white';
     ctx.font='bold 13px system-ui';ctx.fillText(String(i+1),px,cy+4);
     pins.push([px,cy]);
@@ -189,7 +191,7 @@ function selectLocation(id){
     document.querySelector('#abrir-recorte').href=url;
   }
   const centro=selectedCrossing?.centro || ref?.centro || [815,676];
-  camera.x=centro[0];camera.y=centro[1];camera.pitch=0.66;camera.zoom=1;
+  camera.x=centro[0];camera.y=centro[1];camera.pitch=inclinacionInicial;camera.zoom=1;
   camera.angle=general ? (width<600?-1.17:-0.24) : (width<600&&!selectedCrossing?-0.91:-0.12);
   draw();
 }
@@ -264,5 +266,4 @@ function showView(id){
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>showView(b.dataset.view));
 document.querySelector('#volver').onclick=()=>{showView('mapa');reset();canvas.focus();};
-simbolos.onload=draw;
 resize(); new ResizeObserver(resize).observe(canvas);

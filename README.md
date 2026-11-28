@@ -11,7 +11,7 @@ Para servirla por HTTP desde la carpeta del proyecto, ejecuta `python3 -m http.s
 ## Archivos
 
 - `datos/reyes-catolicos.js` contiene los contornos simplificados, las zonas de obra y los trazos peatonales calcados del plano de ocupación viaria de la fase 6.
-- `datos/referencias.js` sitúa los símbolos y referencias de cada intervención. `recursos/` contiene los símbolos, dos extractos del plano y su leyenda.
+- `datos/referencias.js` sitúa los símbolos y referencias de cada intervención. `recursos/` contiene dos extractos del plano y su leyenda.
 - `web/elementos.js` dibuja el cerramiento y la señalización de detalle.
 - `web/mapa.js` proyecta esos contornos en perspectiva ortográfica. Genera los techos y las caras laterales con una altura ilustrativa común.
 - `web/estilos.css` adapta la presentación al móvil y al proyector.
@@ -28,11 +28,13 @@ Los números 1 y 2 identifican los tramos en la interfaz. La descripción de cad
 
 ## Balizas y paso peatonal
 
-El cerramiento modular rodea el polígono de cada tajo. Los apoyos delimitan los paños y las balizas ilustrativas se sitúan en las esquinas. La línea roja y blanca recoge la barrera New Jersey que aparece en el plano. La ubicación individual y la altura de los módulos son simuladas.
+El cerramiento modular rodea el polígono de cada tajo. Cada barra amarilla representa un módulo. La vista general destaca las esquinas y el detalle dibuja los dos extremos de cada módulo con nodos azules. Las uniones contiguas comparten un punto en el dibujo. La línea de New Jersey delimita el lado indicado en el plano sin superponer vallas modulares. La ubicación individual y la altura de los módulos son simuladas.
 
 El plano sitúa dos marcas rayadas sobre Pintor Aparicio. Se reproducen en gris con un interrogante. La identificación como pasos de peatones y su habilitación durante esta fase quedan pendientes de confirmación. La ficha C75 del catálogo municipal sitúa la parroquia de San Pascual en Reyes Católicos, 36. [Catálogo municipal](https://www.alicante.es/sites/default/files/documentos/noticias/informacion-publica-del-catalogo-protecciones/patrimonio-cultural-2-birl-integralr-c40-c97.pdf) · [Plan municipal de accesibilidad](https://iaccesibles.alicante.es/)
 
 En el esquema se conserva la leyenda completa de la hoja. TP-17A y TL-2 figuran en esa leyenda. Sus ubicaciones individuales quedan pendientes de identificación.
+
+Los pictogramas vectoriales propios usan una retícula de 24 unidades y trazos redondeados siguiendo la [guía de diseño de Lucide](https://lucide.dev/contribute/icons/design-principles).
 
 La banda azul amplía gráficamente el trazado documentado. El punteado se desplaza de manera ilustrativa, alternando el movimiento al llegar al final de cada ciclo. El control del mapa permite pausarlo. Si el dispositivo solicita movimiento reducido, empieza en pausa.
 
