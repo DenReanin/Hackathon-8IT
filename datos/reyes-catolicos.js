@@ -2,6 +2,12 @@
 // Referencia de dibujo: hoja girada 121° y ajustada a 1900 px de ancho.
 // Cada contorno de fachada se extruye con la misma altura ilustrativa.
 const plano = {
+  // Isletas y aceras de la avenida Óscar Esplá, dentro del recorte de la hoja.
+  isletas:[
+    [[338,600],[391,435],[425,435],[385,556],[379,582],[377,614]],
+    [[278,811],[319,674],[326,651],[333,646],[368,664],[366,676],[321,825]],
+    [[249,915],[266,853],[277,839],[289,837],[306,846],[307,858],[288,915]]
+  ],
   manzanas: [
     [[398,653],[438,526],[620,525],[631,537],[631,649],[614,664],[406,664]],
     [[651,536],[662,524],[898,524],[910,538],[913,650],[902,667],[660,667],[651,659]],
@@ -96,14 +102,9 @@ const plano = {
   ],
   tramos: [
     {id:'saneamiento',nombre:'Óscar Esplá – Churruca',red:'Saneamiento',centro:[520,677],
-     // Ejemplos de módulos con dos balizas. Coordenadas simuladas en el plano local.
-     vallas:[{lugar:'hacia Óscar Esplá',a:[445,673],b:[471,673]},
-             {lugar:'hacia Churruca',a:[560,680],b:[586,680]}],
      zona:[[413,668],[608,668],[608,684],[409,685]],
      lineas:[[[404,662],[614,662],[629,647],[629,617]],[[404,690],[616,688],[630,703],[630,725]],[[614,662],[614,688]]]},
     {id:'abastecimiento',nombre:'Pintor Aparicio – Portugal',red:'Abastecimiento',centro:[1076,682],
-     vallas:[{lugar:'hacia Pintor Aparicio',a:[982,677],b:[1008,677]},
-             {lugar:'hacia Portugal',a:[1146,677],b:[1172,677]}],
      zona:[[963,675],[1204,675],[1204,687],[963,687]],
      lineas:[[[935,707],[936,697],[947,689],[1209,689],[1223,700],[1223,708]],[[1204,663],[1204,688]]]}
   ],
