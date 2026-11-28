@@ -1,0 +1,15 @@
+# Archivos locales del editor y del sistema
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+__pycache__/
+
+# Material de referencia y configuración privada
+*.pdf
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
