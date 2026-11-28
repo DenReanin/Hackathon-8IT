@@ -5,7 +5,7 @@ const camera = {x:815,y:676,angle:0,pitch:inclinacionInicial,zoom:1};
 const pointers = new Map();
 let width, height, scale, selected = null, pins = [], gesture, dragged = false;
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
-let selectedCrossing = null;
+
 const flow = document.querySelector('.flow');
 const motion = document.querySelector('#motion');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -45,23 +45,29 @@ function building(footprint) {
   }
   shape(roof,'#e1e4de','#cbd0c8',0.55);
 }
+function anguloInicial() {
+  if (width < 600) return selected === null ? -1.17 : -1.10;
+  return selected === null ? -0.24 : -0.09;
+}
+
+function escalaBase() {
+  if (selected === null) return width<600 ? Math.min(width/550,height/940) : Math.min(width/1060,height/435);
+  const ref = referencias[plano.tramos[selected].id];
+  const [w,h] = ref.extension;
+  const angulo = anguloInicial(), c = Math.abs(Math.cos(angulo)), s = Math.abs(Math.sin(angulo));
+  return Math.min((width-28)/(w*c+h*s),(height-72)/((w*s+h*c)*Math.cos(inclinacionInicial)));
+}
+
 function draw() {
-  if(!width||!height) return;
-  const narrow=width<600;
-  if(selected !== null){
-    const ref=referencias[plano.tramos[selected].id];
-    const [w,h]=selectedCrossing ? [192,240] : ref.extension;
-    // A fixed fit per view prevents the zoom from breathing while rotating.
-    const angle=narrow && !selectedCrossing ? -0.91 : -0.12;
-    const c=Math.abs(Math.cos(angle)),sn=Math.abs(Math.sin(angle));
-    scale=Math.min((width-42)/(w*c+h*sn),(height-60)/((w*sn+h*c)*Math.cos(inclinacionInicial)))*camera.zoom;
-  } else scale=(narrow ? Math.min(width/520,height/780) : Math.min(width/1060,height/435))*camera.zoom;
+  if (!width || !height) return;
+  const narrow = width < 600;
+  scale = escalaBase()*camera.zoom;
   ctx.clearRect(0,0,width,height);
   ctx.lineJoin='round';ctx.lineCap='round';
   plano.isletas.forEach(p=>shape(p.map(v=>project(v)),'#e7e9e3','#c4cbc5'));
   plano.manzanas.forEach(p=>shape(p.map(v=>project(v)),'#f1f1eb','#d9ddd5'));
   ctx.save();
-  ctx.shadowColor='rgba(52,66,62,.08)';ctx.shadowBlur=2*scale;
+  ctx.shadowColor='rgba(52,66,62,.08)';ctx.shadowBlur=Math.min(2*scale,8);
   ctx.shadowOffsetX=2*scale;ctx.shadowOffsetY=3*scale;
   for(const footprint of plano.edificios)shape(footprint.map(p=>project(p)),'#c8ceca');
   ctx.restore();
@@ -77,16 +83,20 @@ function draw() {
     const area=t.zona.map(p=>project(p));
     shape(area,'#f4d5c4','#b87f61',0.95);
     ctx.save();ctx.clip();
-    const x=area.map(p=>p[0]),y=area.map(p=>p[1]),top=Math.min(...y),bottom=Math.max(...y);
-    for(let a=Math.min(...x)-bottom+top;a<Math.max(...x)+5;a+=8){
-      shape([[a,bottom],[a+bottom-top,top]],null,'#d79b7b',1.1,false);
+    const x=area.map(p=>p[0]),y=area.map(p=>p[1]),top=Math.max(0,Math.min(...y)),bottom=Math.min(height,Math.max(...y));
+    const paso=clamp(scale*3,7,40);
+    const left=Math.max(0,Math.min(...x))-(bottom-top);
+    const right=Math.min(width,Math.max(...x));
+    const offset=(area[0][0]+area[0][1]-bottom)%paso;
+    for(let a=Math.floor(left/paso)*paso+offset;a<right+paso;a+=paso){
+      shape([[a,bottom],[a+bottom-top,top]],null,'#d6a184',0.85,false);
     }
     ctx.restore();
 
-    const band = clamp(5.1 * scale, narrow ? 4.5 : 6.2, 17);
+    const band = clamp(1.35 * scale, 2.15, 9);
     const paths = t.lineas.map(line => line.map(p => project(p)));
     // Paint all outlines first so junctions read as one pedestrian corridor.
-    paths.forEach(path => shape(path, null, '#fff', band + 3.5, false));
+    paths.forEach(path => shape(path, null, '#fff', band + 1.4, false));
     paths.forEach((path, j) => {
       shape(path, null, '#2377aa', band, false);
       const line = flowLines[i][j];
@@ -94,7 +104,7 @@ function draw() {
       line.style.visibility = 'visible';
     });
     const ref=referencias[t.id];
-    dibujarCerramiento(t.zona,ref.ladosModulares,selected !== null);
+    dibujarCerramiento(vallas[i],selected !== null);
     ref.jersey.forEach(dibujarJersey);
     if(selected !== null){
       dibujarReferencias(ref,used);
@@ -123,9 +133,13 @@ function draw() {
     if (name === 'Pintor Aparicio') py -= 10;
     ctx.font=(i===0?'600 ':'')+(i===0?17:14)+'px system-ui';
     const half=ctx.measureText(name).width/2+3;
-    if(px<half+3 || px>width-half-3) return;
-    if(used.some(([cx,cy,h])=>Math.abs(cx-px)<half+h && Math.abs(cy-py)<17)) return;
-    if(pins.some(([cx,cy])=>Math.abs(cx-px)<half+10 && Math.abs(cy-py)<18)) return;
+    if(px<8 || px>width-8 || py<12 || py>height-6) return;
+    px=clamp(px,half+3,width-half-3);
+    const labelY=[py,py-20,py+20].find(y=>y>=14 && y<=height-8 &&
+      !used.some(([cx,cy,h])=>Math.abs(cx-px)<half+h && Math.abs(cy-y)<17) &&
+      !pins.some(([cx,cy])=>Math.abs(cx-px)<half+10 && Math.abs(cy-y)<18));
+    if(labelY===undefined) return;
+    py=labelY;
     used.push([px,py,half]);ctx.textAlign='center';ctx.strokeStyle='#f5f7f8';ctx.lineWidth=4;
     ctx.strokeText(name,px,py);ctx.fillStyle=i===0?'#263638':'#52606a';ctx.fillText(name,px,py);
   });
@@ -135,80 +149,82 @@ function resize() {
   if(!box.width||!box.height) return;
   if(width===undefined) camera.angle=box.width<600 ? -1.17 : -0.24;
   width=box.width;height=box.height;
-  const ratio=Math.min(window.devicePixelRatio||1,2);
+  const ratio=Math.min(window.devicePixelRatio||1,4);
   canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
   ctx.setTransform(ratio,0,0,ratio,0,0); draw();
 }
-function reset(){
-  selectLocation('');
-}
 const descriptions=[
-  'El plano muestra trazos peatonales en ambos lados de la zona de saneamiento, entre Óscar Esplá y Churruca.',
-  'El plano muestra un tramo peatonal junto a la zona de abastecimiento, entre Pintor Aparicio y Portugal.'
+  'El itinerario discurre por ambos lados de la obra y enlaza sus dos cabeceras.',
+  'El itinerario pasa junto a la obra entre Pintor Aparicio y Portugal. En el extremo de Portugal aparece un ramal transversal.'
 ];
 const segments=document.querySelector('.segments');
-const locations=document.querySelector('#lugar');
 plano.tramos.forEach((t,i)=>{
-  const btn=document.createElement('button');
-  btn.innerHTML='<b>'+(i+1)+'</b><span>'+t.nombre+'<small>'+t.red+'</small></span>';
-  btn.onclick=()=>selectLocation(t.id);
-  segments.append(btn);
-  const group=document.createElement('optgroup');
-  group.label=t.red;
-  group.append(new Option('Tramo completo · '+t.nombre,t.id));
-  for(const cruce of referencias[t.id].cruces){
-    group.append(new Option('Cruce con '+cruce.nombre,cruce.id));
-  }
-  locations.append(group);
+  const link=document.createElement('a');
+  link.href='#obra/'+t.id;
+  link.innerHTML='<b>'+(i+1)+'</b><span>'+t.nombre+'<small>'+t.red+'</small></span><i aria-hidden="true">→</i>';
+  segments.append(link);
 });
-locations.onchange=()=>selectLocation(locations.value);
-document.querySelector('#general').onclick=()=>{reset();locations.focus();};
 
-function selectLocation(id){
-  selected=null;selectedCrossing=null;
-  for(const [i,t] of plano.tramos.entries()){
-    const cruce=referencias[t.id].cruces.find(c=>c.id===id);
-    if(t.id===id||cruce){ selected=i;selectedCrossing=cruce||null;break; }
-  }
+function reset(){
   const t=plano.tramos[selected];
-  const ref=t ? referencias[t.id] : null;
+  [camera.x,camera.y]=t ? referencias[t.id].centro : [815,676];
+  camera.pitch=inclinacionInicial;
+  camera.angle=anguloInicial();
+  camera.zoom=1;
+  draw();
+}
+
+function openAddress(){
+  const hash=window.location.hash;
+  // La portada de demostración abre el primer cartel. Un enlace desconocido abre el índice.
+  const index=hash ? plano.tramos.findIndex(t=>hash==='#obra/'+t.id) : 0;
+  selected=index<0 ? null : index;
+  const t=plano.tramos[selected];
   const general=selected===null;
-  locations.value=general ? '' : id;
   segments.hidden=!general;
-  document.querySelector('#general').hidden=general;
   document.querySelector('#detalle').hidden=general;
-  document.querySelector('#nota-cruce').hidden=!ref?.marcas;
-  const h1=document.querySelector('h1');
-  h1.textContent=selectedCrossing ? 'Cruce con '+selectedCrossing.nombre : t?.nombre || 'Reyes Católicos';
-  document.querySelector('.meta').textContent=general ? 'Ocupación viaria · Fase 6' : 'Reyes Católicos · '+t.red+' · Fase 6';
+  document.querySelector('#nota-cruce').hidden=!t || !referencias[t.id].marcas;
   document.querySelector('#documentacion').open=false;
   if(t){
+    const ref=referencias[t.id];
     document.querySelector('#resumen-tramo').textContent=descriptions[selected];
     document.querySelector('#referencias-tramo').textContent=ref.texto;
     const url='recursos/plano-'+t.id+'.webp';
     const img=document.querySelector('#recorte');
-    img.src=url;img.alt='Recorte del plano de '+t.red+' entre '+t.nombre+'. '+ref.texto;
+    img.src=url;img.alt='Extracto de '+t.red+' entre '+t.nombre+'. '+ref.texto;
     document.querySelector('#abrir-recorte').href=url;
   }
-  const centro=selectedCrossing?.centro || ref?.centro || [815,676];
-  camera.x=centro[0];camera.y=centro[1];camera.pitch=inclinacionInicial;camera.zoom=1;
-  camera.angle=general ? (width<600?-1.17:-0.24) : (width<600&&!selectedCrossing?-0.91:-0.12);
-  draw();
+  showView('mapa');
+  reset();
 }
 function pan(dx,dy){
   const x=dx/scale,y=dy/(scale*Math.cos(camera.pitch)),c=Math.cos(camera.angle),s=Math.sin(camera.angle);
   camera.x=clamp(camera.x-x*c-y*s,230,1470);
   camera.y=clamp(camera.y+x*s-y*c,320,1065);
 }
-function zoom(factor){camera.zoom=clamp(camera.zoom*factor,0.65,5);draw();}
+function desplazamientoPlano([x,y]){
+  const dx=(x-width/2)/scale, dy=(y-height/2)/(scale*Math.cos(camera.pitch));
+  const c=Math.cos(camera.angle), s=Math.sin(camera.angle);
+  return [dx*c+dy*s,-dx*s+dy*c];
+}
+function zoom(factor,desde=[width/2,height/2],hasta=desde,giro=0){
+  const antes=desplazamientoPlano(desde);
+  camera.zoom=clamp(camera.zoom*factor,0.65,24);
+  camera.angle+=giro;
+  scale=escalaBase()*camera.zoom;
+  const despues=desplazamientoPlano(hasta);
+  camera.x+=antes[0]-despues[0];
+  camera.y+=antes[1]-despues[1];
+  draw();
+}
 function turn(angle,pitch=0){camera.angle+=angle;camera.pitch=clamp(camera.pitch+pitch,0,1.02);draw();}
 document.querySelector('#zoomIn').onclick=()=>zoom(1.3);
 document.querySelector('#zoomOut').onclick=()=>zoom(1/1.3);
 document.querySelector('#rotate').onclick=()=>turn(Math.PI/12);
 document.querySelector('#reset').onclick=reset;
-canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015));};
+canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),point(e));};
 canvas.oncontextmenu=e=>e.preventDefault();
-const point=e=>[e.clientX,e.clientY];
+const point=e=>{const r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
 function pair(){
   const [a,b]=pointers.values(),dx=b[0]-a[0],dy=b[1]-a[1];
   return {angle:Math.atan2(dy,dx),length:Math.max(1,Math.hypot(dx,dy)),x:(a[0]+b[0])/2,y:(a[1]+b[1])/2};
@@ -224,11 +240,12 @@ canvas.onpointermove=e=>{
   const old=pointers.get(e.pointerId),before=pointers.size===2?pair():null;
   pointers.set(e.pointerId,point(e));
   if(before){
-    const after=pair();camera.angle+=after.angle-before.angle;
-    camera.zoom=clamp(camera.zoom*after.length/before.length,0.65,5);pan(after.x-before.x,after.y-before.y);
+    const after=pair();
+    zoom(after.length/before.length,[before.x,before.y],[after.x,after.y],after.angle-before.angle);
+    return;
   }else{
-    const dx=e.clientX-old[0],dy=e.clientY-old[1];
-    if(Math.hypot(e.clientX-gesture[0],e.clientY-gesture[1])>4)dragged=true;
+    const [x,y]=point(e), dx=x-old[0],dy=y-old[1];
+    if(Math.hypot(x-gesture[0],y-gesture[1])>4)dragged=true;
     if(!dragged)return;
     if(e.shiftKey||e.buttons===2){turn(dx*.008,dy*.005);return;}
     pan(dx,dy);
@@ -239,7 +256,7 @@ canvas.onpointerup=e=>{
   pointers.delete(e.pointerId);
   if(!dragged){
     const box=canvas.getBoundingClientRect(),i=pins.findIndex(([x,y])=>Math.hypot(e.clientX-box.left-x,e.clientY-box.top-y)<22);
-    if(i>=0) selectLocation(plano.tramos[i].id);
+    if(i>=0) location.hash='obra/'+plano.tramos[i].id;
   }
 };
 canvas.onpointercancel=e=>{dragged=true;pointers.delete(e.pointerId);};
@@ -253,17 +270,20 @@ canvas.onkeydown=e=>{
 function showView(id){
   document.querySelector('#mapa').hidden=id!=='mapa';
   document.querySelector('#avisos').hidden=id!=='avisos';
-  document.querySelector('.legend').style.visibility=id==='mapa'?'visible':'hidden';
+  document.querySelector('#general').hidden=id!=='mapa'||selected===null;
   document.querySelectorAll('[data-view]').forEach(btn=>{
     if(btn.dataset.view===id)btn.setAttribute('aria-current','page');
     else btn.removeAttribute('aria-current');
   });
-  document.querySelector('h1').textContent=id==='avisos'?'Reyes Católicos':
-    (selectedCrossing?'Cruce con '+selectedCrossing.nombre:plano.tramos[selected]?.nombre || 'Reyes Católicos');
-  document.querySelector('.meta').textContent=id==='avisos'||selected===null?'Ocupación viaria · Fase 6':
-    'Reyes Católicos · '+plano.tramos[selected].red+' · Fase 6';
+  const t=plano.tramos[selected];
+  const titulo=id==='avisos'?'Avisos de obra':(t?.nombre || 'Mapa general');
+  document.querySelector('h1').textContent=titulo;
+  document.title=titulo+' · Paso peatonal';
+  document.querySelector('.meta').textContent='Reyes Católicos · Fase 6';
   if(id==='mapa')resize();
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>showView(b.dataset.view));
-document.querySelector('#volver').onclick=()=>{showView('mapa');reset();canvas.focus();};
-resize(); new ResizeObserver(resize).observe(canvas);
+document.querySelector('#volver').onclick=()=>{showView('mapa');canvas.focus();};
+window.addEventListener('hashchange',()=>{openAddress();document.querySelector('h1').focus({preventScroll:true});document.querySelector('main').scrollTop=0;window.scrollTo(0,0);});
+openAddress();
+new ResizeObserver(resize).observe(canvas);

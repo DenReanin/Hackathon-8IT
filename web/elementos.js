@@ -31,58 +31,65 @@ function dibujarSenal(tipo, x, y, size) {
   ctx.restore();
 }
 
-// Los módulos usan dos extremos en coordenadas locales. Un punto en la unión
-// representa los extremos contiguos; el número y posición de balizas son ilustrativos.
-function dibujarCerramiento(zona, ladosModulares, detalle) {
-  const centro=zona.reduce(([x,y],[px,py])=>[x+px/zona.length,y+py/zona.length],[0,0]);
-  // Desplazamiento gráfico hacia el interior: mantener el recorrido visible junto al borde.
-  const borde=zona.map(([x,y])=>[x+(centro[0]-x)*0.02,y+(centro[1]-y)*0.29]);
-  const grosor=detalle ? clamp(3.5*scale,3,8) : clamp(2.2*scale,1.4,4);
-  const nodos=new Map();
-  for(const lado of ladosModulares){
-    const a=borde[lado], b=borde[(lado+1)%borde.length];
-    const paneles=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/19));
-    const pa=project(a), pb=project(b);
-    const dx=(pb[0]-pa[0])/paneles,dy=(pb[1]-pa[1])/paneles;
-    const longitud=Math.hypot(dx,dy);
-    ctx.save();ctx.translate(...pa);ctx.rotate(Math.atan2(dy,dx));
-    ctx.fillStyle='#dfad36';ctx.strokeStyle='#946f22';ctx.lineWidth=0.8;
-    for(let j=0;j<paneles;j++){
-      const margen=Math.min(longitud*0.1,1.1);
-      ctx.beginPath();
-      ctx.roundRect(j*longitud+margen,-grosor/2,longitud-2*margen,grosor,0.7);
-      ctx.fill();ctx.stroke();
-    }
-    ctx.restore();
-    for(let j=0;j<=paneles;j++){
-      if(!detalle && j!==0 && j!==paneles) continue;
-      const p=[pa[0]+j*dx,pa[1]+j*dy];
-      nodos.set(p.map(v=>v.toFixed(2)).join(','),p);
+// Geometría simulada fija en coordenadas del plano. Dos módulos vecinos
+// comparten la misma coordenada de unión, también después de girar y ampliar.
+function crearVallas(zona, lados) {
+  const modulos = [], uniones = new Map();
+  for (const lado of lados) {
+    const a = zona[lado], b = zona[(lado + 1) % zona.length];
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const cantidad = Math.ceil(Math.hypot(dx, dy) / 19);
+    let inicio = a;
+    for (let j = 1; j <= cantidad; j++) {
+      const fin = j === cantidad ? b : [a[0] + dx*j/cantidad, a[1] + dy*j/cantidad];
+      modulos.push([inicio, fin]);
+      uniones.set(inicio.join(','), inicio);
+      uniones.set(fin.join(','), fin);
+      inicio = fin;
     }
   }
-  const radio=detalle ? clamp(grosor*0.55,1.7,3.6) : 1.6;
-  ctx.fillStyle='#215f83';
-  for(const [x,y] of nodos.values()){
-    ctx.beginPath();ctx.arc(x,y,radio,0,Math.PI*2);ctx.fill();
+  return {modulos, uniones:[...uniones.values()], esquinas:zona.filter(p => uniones.has(p.join(',')))};
+}
+
+const vallas = plano.tramos.map(t => crearVallas(t.zona, referencias[t.id].ladosModulares));
+
+function dibujarCerramiento(valla, detalle) {
+  const alto = 1.35;
+  for (const [a,b] of valla.modulos) {
+    const cimaA = project(a,alto), cimaB = project(b,alto);
+    if (detalle && scale > 3) {
+      // Zócalo y montantes del módulo conceptual, con el mismo par de extremos.
+      shape([project(a),project(b),project(b,0.46),project(a,0.46)],'#bd943c');
+      for (let j=0;j<4;j++) {
+        const t=j/4, p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+        shape([project(p),project(p,alto)],null,'#ac842e',clamp(scale*0.10,0.6,2.6),false);
+      }
+      shape([project(b),cimaB],null,'#ac842e',clamp(scale*0.10,0.6,2.6),false);
+    }
+    shape([cimaA,cimaB],null,'#a47921',clamp(0.34*scale,1,4),false);
+  }
+  ctx.fillStyle = '#195675';
+  for (const p of detalle ? valla.uniones : valla.esquinas) {
+    const [x,y] = project(p,alto);
+    ctx.beginPath();ctx.arc(x,y,clamp(0.43*scale,detalle?1.45:1,5),0,Math.PI*2);ctx.fill();
   }
 }
 
-function dibujarJersey(linea) {
-  const pts=linea.map(p=>project(p));
-  shape(pts,null,'#996959',3.8,false);
-  ctx.save();ctx.setLineDash([6,5]);shape(pts,null,'#f8ece2',2.4,false);ctx.restore();
+// Cada pieza roja y cada flecha tienen su propia huella extraída del PDF.
+function dibujarJersey(huella) {
+  const base = huella.map(p => project(p));
+  const cima = huella.map(p => project(p,0.6));
+  for (let i=0;i<base.length;i++) {
+    const j = (i+1)%base.length;
+    shape([base[i],base[j],cima[j],cima[i]],'#994e43');
+  }
+  shape(cima,'#c86b58','#9c5145',0.45);
 }
 
 function dibujarReferencias(ref, etiquetas) {
-  const [a,b]=ref.panel.map(p=>project(p));
-  ctx.save();ctx.translate((a[0]+b[0])/2,(a[1]+b[1])/2);
-  ctx.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));
-  const largo=Math.hypot(b[0]-a[0],b[1]-a[1]);
-  ctx.fillStyle='#fff';ctx.fillRect(-largo/2,-3,largo,6);ctx.strokeStyle='#9e4d42';ctx.lineWidth=0.8;ctx.strokeRect(-largo/2,-3,largo,6);
-  for(let x=-largo/2+1;x<largo/2-4;x+=6)shape([[x,-2],[x+3,0],[x,2]],null,'#b5392f',1.6,false);
-  ctx.restore();
+  for (const flecha of ref.panel) shape(flecha.map(p=>project(p)), '#ab4e43');
   for (const [tipo,x,y] of ref.senales) {
-    const [px,py]=project([x,y]), tam=clamp(scale*14,20,30);
+    const [px,py]=project([x,y]), tam=clamp(scale*6.5,13,33);
     dibujarSenal(tipo,px,py,tam);
     etiquetas.push([px,py,tam/2]);
   }

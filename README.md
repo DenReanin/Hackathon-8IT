@@ -8,6 +8,8 @@ Abre `index.html` en el navegador. La vista pública funciona desde el disco, si
 
 Para servirla por HTTP desde la carpeta del proyecto, ejecuta `python3 -m http.server 8000 --bind 127.0.0.1` y abre `http://localhost:8000/`.
 
+[Vista móvil](docs/vista-movil.webp) · [Detalle del vallado en Churruca](docs/detalle-vallado.webp)
+
 ## Archivos
 
 - `datos/reyes-catolicos.js` contiene los contornos simplificados, las zonas de obra y los trazos peatonales calcados del plano de ocupación viaria de la fase 6.
@@ -18,11 +20,25 @@ Para servirla por HTTP desde la carpeta del proyecto, ejecuta `python3 -m http.s
 
 ## Explorar el mapa
 
-Arrastra para desplazarte. Usa la rueda para ampliar. Arrastra con Mayús o con el botón derecho para girar e inclinar. En una pantalla táctil usa dos dedos para ampliar y girar. También puedes usar los botones para ampliar, reducir, girar y recuperar el encuadre inicial. Las tarjetas y los puntos numerados abren la obra correspondiente. El selector Ubicación permite entrar por uno de los cuatro cruces. Cada detalle incluye sus señales, un texto y el extracto de plano. «Ver mapa general» devuelve a las dos intervenciones.
+Arrastra para desplazarte. Usa la rueda para ampliar. Arrastra con Mayús o con el botón derecho para girar e inclinar. En una pantalla táctil usa dos dedos para ampliar y girar. También puedes usar los botones para ampliar, reducir, girar y recuperar el encuadre inicial. La rueda amplía sobre el cursor y el gesto de pinza mantiene el detalle entre los dedos. El botón de encuadre recupera la obra que estás viendo. En «Mapa general», las tarjetas y los puntos numerados abren el tramo elegido.
+
+### Enlaces para los carteles QR y NFC
+
+Añade el fragmento correspondiente a la dirección pública del sitio. Cada etiqueta puede guardar la misma URL que su QR. Se abre directamente el tramo, incluso al recargar o compartir el enlace.
+
+| Destino | Fragmento |
+| --- | --- |
+| Óscar Esplá – Churruca | `#obra/saneamiento` |
+| Pintor Aparicio – Portugal | `#obra/abastecimiento` |
+| Mapa general | `#mapa` |
+
+La portada sin fragmento abre Óscar Esplá – Churruca como ejemplo. La referencia es la obra asociada al cartel. El visor funciona sin solicitar ubicación al teléfono.
 
 ## Origen del modelo
 
 El dibujo utiliza como referencia el PDF de Reyes Católicos de noviembre de 2026, girado para leer el eje de la calle. Las coordenadas son locales al dibujo. Para actualizar el modelo, revisa los contornos contra el plano y edita sus vértices en el archivo de datos. El visor regenera el relieve al abrir la página.
+
+Los ejes peatonales se han extraído de los trazos verdes vectoriales del PDF, incluidas ambas conexiones transversales en saneamiento. Las piezas rojas New Jersey y las marcas de los paneles proceden de polígonos del mismo PDF. El zoom conserva esa geometría. El plano carece de escala y de cotas con las que verificar dimensiones físicas.
 
 Los números 1 y 2 identifican los tramos en la interfaz. La descripción de cada tramo recoge únicamente la información del plano. La conexión peatonal entre Churruca y Pintor Aparicio y los sentidos de marcha siguen pendientes de confirmar.
 
@@ -36,7 +52,7 @@ En el esquema se conserva la leyenda completa de la hoja. TP-17A y TL-2 figuran 
 
 Los pictogramas vectoriales propios usan una retícula de 24 unidades y trazos redondeados siguiendo la [guía de diseño de Lucide](https://lucide.dev/contribute/icons/design-principles).
 
-La banda azul amplía gráficamente el trazado documentado. El punteado se desplaza de manera ilustrativa, alternando el movimiento al llegar al final de cada ciclo. El control del mapa permite pausarlo. Si el dispositivo solicita movimiento reducido, empieza en pausa.
+La línea azul representa el eje del trazado documentado. El punteado se desplaza de manera ilustrativa, alternando el movimiento al llegar al final de cada ciclo. El control del mapa permite pausarlo. Si el dispositivo solicita movimiento reducido, empieza en pausa.
 
 ## Publicación en GitHub Pages
 

@@ -6,28 +6,30 @@
 <link rel="stylesheet" href="web/estilos.css">
 <body>
 <header class="mast"><div class="brand"><svg aria-hidden="true" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#134ef5"/><path d="M7 25 15 13h7l-8 12zm10 0 8-12h5l-8 12z" fill="white"/></svg>Paso peatonal</div><span>Alicante <b>·</b> Demo 8IT</span></header>
-<main><div class="heading"><div><p class="meta">Ocupación viaria · Fase 6</p><h1>Reyes Católicos</h1></div><div class="legend"><span><i class="line"></i>Itinerario peatonal</span><span><i class="hatch"></i>Zona de obra</span><span><i class="fence-key"></i>Valla con balizas</span></div></div>
+<main>
+<a href="#mapa" id="general"><span aria-hidden="true">←</span> Mapa general</a>
+<div class="heading"><p class="meta">Reyes Católicos · Fase 6</p><h1 tabindex="-1">Óscar Esplá – Churruca</h1></div>
 <section id="mapa" aria-label="Mapa de la obra">
-<div class="ubicacion"><label for="lugar">Ubicación</label><select id="lugar"><option value="">Mapa general</option></select><button id="general" hidden>Mapa general</button></div>
-<p id="nota-cruce" hidden>Las dos marcas grises de Pintor Aparicio podrían ser pasos de peatones. Su uso durante la fase 6 está pendiente de confirmar.</p>
 <div class="stage"><canvas id="map" tabindex="0" role="img" aria-label="Plano interactivo de Reyes Católicos. Las flechas desplazan el mapa. Las teclas más y menos amplían y reducen. Los tramos se pueden consultar debajo."></canvas>
 <svg class="flow" aria-hidden="true"></svg>
-<div class="controls"><button id="reset" aria-label="Centrar todo el plano" title="Centrar todo el plano"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+<div class="controls"><button id="reset" aria-label="Recuperar el encuadre" title="Recuperar el encuadre"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
 <div class="controls right"><button id="zoomIn" aria-label="Ampliar">+</button><button id="zoomOut" aria-label="Reducir">−</button><button id="rotate" aria-label="Girar la cámara" title="Girar la cámara">↻</button></div>
 <button id="motion" class="motion" type="button">Pausar trazado</button>
-<span class="attribution">Plano · Nov. 2026</span></div>
-<div class="segments" aria-label="Consultar tramos"></div>
+<span class="attribution">Fase 6 · Plano sin escala</span></div>
+<div class="legend" aria-label="Leyenda"><span><i class="line"></i>Itinerario</span><span><i class="hatch"></i>Zona de obra</span><span><i class="fence-key"></i>Valla</span><span><i class="jersey-key"></i>New Jersey</span></div>
+<div class="segments" aria-label="Elegir obra"></div>
 <div id="detalle" hidden>
 <p id="resumen-tramo" aria-live="polite"></p>
+<p id="nota-cruce" hidden>Las dos marcas grises en Pintor Aparicio figuran en el plano. Su uso como pasos de peatones durante la obra está pendiente de confirmar.</p>
+<details id="documentacion"><summary>Señales y plano original</summary>
 <p id="referencias-tramo"></p>
-<details id="documentacion"><summary>Ver esquema y leyenda del plano</summary>
 <a id="abrir-recorte" target="_blank" rel="noopener"><img id="recorte" alt=""></a>
 <img class="leyenda-original" src="recursos/leyenda.webp" alt="Leyenda original: obras, estrechamiento, límite de velocidad, dirección obligatoria, panel de balizamiento, New Jersey, itinerario peatonal, zona vallada y baliza luminosa TL-2.">
 </details>
 </div>
-<p class="map-note">Las barras amarillas son las vallas. Los puntos azules indican balizas simuladas en sus extremos. Anchuras y alturas ilustrativas.</p>
+<p class="map-note">Los puntos azules marcan los extremos de cada valla. La colocación de las vallas y el relieve son simulados.</p>
 </section>
-<section id="avisos" hidden><h2>Avisos</h2><article><small>Información del plano · Noviembre de 2026</small><h3>Dos zonas de obra en Reyes Católicos</h3><p>El plano de la fase 6 recoge trabajos de saneamiento entre Óscar Esplá y Churruca y de abastecimiento entre Pintor Aparicio y Portugal.</p><button id="volver">Ver en el mapa</button></article></section>
+<section id="avisos" hidden><article><small>Información del plano · Noviembre de 2026</small><h3>Dos zonas de obra en Reyes Católicos</h3><p>El plano de la fase 6 recoge trabajos de saneamiento entre Óscar Esplá y Churruca y de abastecimiento entre Pintor Aparicio y Portugal.</p><button id="volver">Ver en el mapa</button></article></section>
 </main>
 <nav aria-label="Vistas"><button data-view="mapa" aria-current="page"><svg viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zm6-2v16m6-14v16"/></svg>Mapa</button><button data-view="avisos"><svg viewBox="0 0 24 24"><path d="M5 16c2-2 2-4 2-7a5 5 0 0 1 10 0c0 3 0 5 2 7v1H5zm5 4c1 1 3 1 4 0"/></svg>Avisos</button></nav>
 <script src="datos/reyes-catolicos.js"></script><script src="datos/referencias.js"></script><script src="web/elementos.js"></script><script src="web/mapa.js"></script></body></html>
