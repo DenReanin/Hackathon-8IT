@@ -357,7 +357,7 @@ nav {
   justify-self: center;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  width: min(32rem, calc(100% - 16px));
+  width: min(37rem, calc(100% - 16px));
   padding: 5px;
   margin: 4px 0 max(8px, env(safe-area-inset-bottom));
   border: 1px solid var(--border);
@@ -371,7 +371,7 @@ nav button {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  padding: 8px 16px;
+  padding: 8px 12px;
   border: 0;
   border-radius: 10px;
   background: transparent;
@@ -396,6 +396,7 @@ nav [aria-current] { background: var(--blue-light); color: var(--blue); font-wei
   nav { gap: 2px; padding: 4px; width: min(23rem, calc(100% - 8px)); }
   nav button { flex-direction: column; gap: 2px; padding: 4px 1px; font-size: clamp(.75rem, 3.4vw, .8125rem); }
   nav svg { width: 17px; }
+  nav [aria-current] span { font-weight: 400; text-decoration: underline; text-underline-offset: .18em; }
   .segments { flex-direction: column; gap: 8px; }
 }
 
