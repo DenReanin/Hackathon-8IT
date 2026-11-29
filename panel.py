@@ -86,8 +86,10 @@ PAGINA_PANEL = """<!doctype html>
     button:disabled { opacity: .55; cursor: default; }
     :focus-visible { outline: 3px solid #1742a6; outline-offset: 2px; }
     .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    .opciones-aqr { margin-top: 16px; padding-top: 12px; border-top: 1px solid #7c8a91; }
+    .opciones-aqr summary { width: fit-content; padding-block: 10px; color: #1742a6; cursor: pointer; font-weight: 650; }
     #cartel { text-align: center; margin: 0; }
-    #qr { display: block; width: min(100%, 220px); height: auto; margin: 8px auto; }
+    .codigo-cartel { display: block; width: min(100%, 220px); height: auto; margin: 8px auto; }
     #direccion { overflow-wrap: anywhere; }
     #destino { margin-bottom: 4px; font-weight: 600; }
     [hidden] { display: none !important; }
@@ -99,7 +101,7 @@ PAGINA_PANEL = """<!doctype html>
       .zona { display: block; }
       #cartel { border: 0; border-radius: 0; padding: 12mm 0; break-inside: avoid; }
       h2 { font-size: 28pt; }
-      #qr { width: 70mm; }
+      .codigo-cartel { width: 70mm; print-color-adjust: exact; }
       #direccion { color: black; font-size: 12pt; }
     }
   </style>
@@ -123,12 +125,25 @@ PAGINA_PANEL = """<!doctype html>
           <button type="button" id="imprimir" disabled>Imprimir o guardar PDF</button>
         </div>
         <p id="estado" role="status"></p>
+        <details class="opciones-aqr">
+          <summary>QR accesible NaviLens</summary>
+          <p>Copia el enlace de esta obra, pégalo en el generador oficial y descarga el código como imagen.</p>
+          <p><a href="https://accessibleqrcode.navilens.com/" target="_blank" rel="noopener noreferrer">Abrir el generador NaviLens (nueva pestaña)</a></p>
+          <label for="archivo-aqr">Importar imagen AQR de esta obra</label>
+          <input type="file" id="archivo-aqr" accept=".png,.jpg,.jpeg,.webp,.svg" aria-describedby="ayuda-aqr" disabled>
+          <small id="ayuda-aqr">PNG, JPG, WebP o SVG. Escanea el código y comprueba que abre este tramo antes de imprimir.</small>
+          <div class="acciones">
+            <button type="button" id="quitar-aqr" hidden>Volver al QR estándar</button>
+          </div>
+          <p id="estado-aqr" role="status"></p>
+        </details>
         <p>Para probar NFC, graba el enlace copiado como URL en una etiqueta y acércala a un móvil compatible.</p>
       </form>
       <section id="cartel" aria-labelledby="nombre" hidden>
         <p>Reyes Católicos · Alicante</p>
         <h2 id="nombre"></h2>
-        <img id="qr" width="220" height="220" alt="Código QR para abrir la ficha peatonal">
+        <img id="qr" class="codigo-cartel" width="220" height="220" alt="Código QR para abrir la ficha peatonal">
+        <img id="aqr" class="codigo-cartel" width="220" height="220" alt="Código QR accesible NaviLens para abrir la ficha peatonal" hidden>
         <p id="destino">Consulta el itinerario peatonal</p>
         <a id="direccion"></a>
       </section>
@@ -139,7 +154,7 @@ PAGINA_PANEL = """<!doctype html>
 """.encode("utf-8")
 
 
-SCRIPT_PANEL = """const form = document.querySelector('#opciones');
+SCRIPT_PANEL = r"""const form = document.querySelector('#opciones');
 const obras = document.querySelector('#obra');
 const base = document.querySelector('#base');
 const tarjeta = document.querySelector('#cartel');
@@ -148,15 +163,33 @@ const direccion = document.querySelector('#direccion');
 const copiar = document.querySelector('#copiar');
 const imprimir = document.querySelector('#imprimir');
 const estado = document.querySelector('#estado');
+const archivoAqr = document.querySelector('#archivo-aqr');
+const imagenAqr = document.querySelector('#aqr');
+const quitarAqr = document.querySelector('#quitar-aqr');
+const estadoAqr = document.querySelector('#estado-aqr');
 let revision = 0;
 let imagenTemporal;
+let aqrTemporal;
 
 for (const obra of plano.tramos) {
   obras.add(new Option(obra.nombre, obra.id));
 }
 
+function restablecerCodigo() {
+  if (aqrTemporal) URL.revokeObjectURL(aqrTemporal);
+  aqrTemporal = undefined;
+  imagenAqr.removeAttribute('src');
+  imagenAqr.hidden = true;
+  imagen.hidden = false;
+  quitarAqr.hidden = true;
+}
+
 function limpiar() {
   revision++;
+  restablecerCodigo();
+  archivoAqr.value = '';
+  archivoAqr.disabled = true;
+  estadoAqr.textContent = '';
   if (imagenTemporal) URL.revokeObjectURL(imagenTemporal);
   imagenTemporal = undefined;
   tarjeta.hidden = true;
@@ -198,11 +231,53 @@ async function generar() {
     tarjeta.hidden = false;
     copiar.disabled = false;
     imprimir.disabled = false;
+    archivoAqr.disabled = false;
     estado.textContent = 'Cartel listo.';
   } catch (error) {
     if (actual === revision) estado.textContent = error.message || 'No se pudo generar el cartel.';
   }
 }
+
+archivoAqr.onchange = async () => {
+  const archivo = archivoAqr.files[0];
+  if (!archivo || tarjeta.hidden) return;
+  if (!/\.(png|jpe?g|webp|svg)$/i.test(archivo.name)) {
+    archivoAqr.value = '';
+    estadoAqr.textContent = 'Selecciona una imagen PNG, JPG, WebP o SVG.';
+    return;
+  }
+
+  restablecerCodigo();
+  const origen = URL.createObjectURL(archivo);
+  aqrTemporal = origen;
+  imagenAqr.src = origen;
+  imprimir.disabled = true;
+  estadoAqr.textContent = '';
+  try {
+    await imagenAqr.decode();
+  } catch {
+    if (aqrTemporal !== origen) return;
+    restablecerCodigo();
+    archivoAqr.value = '';
+    estadoAqr.textContent = 'No se pudo abrir la imagen. El cartel conserva el QR estándar.';
+    imprimir.disabled = false;
+    return;
+  }
+  if (aqrTemporal !== origen) return;
+
+  imagenAqr.hidden = false;
+  imagen.hidden = true;
+  quitarAqr.hidden = false;
+  imprimir.disabled = false;
+  estadoAqr.textContent = 'Imagen AQR incluida en el cartel.';
+};
+
+quitarAqr.onclick = () => {
+  restablecerCodigo();
+  archivoAqr.value = '';
+  estadoAqr.textContent = 'El cartel muestra el QR estándar.';
+  archivoAqr.focus();
+};
 
 form.onsubmit = evento => { evento.preventDefault(); generar(); };
 base.oninput = limpiar;
