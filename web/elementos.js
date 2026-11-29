@@ -31,6 +31,23 @@ function dibujarSenal(tipo, x, y, size) {
   ctx.restore();
 }
 
+function crearModuloValla(a, b) {
+  const {semianchoPie, barrotes} = perfilValla;
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const longitud = Math.hypot(dx, dy);
+  const punto = t => [a[0] + t*dx, a[1] + t*dy];
+  const apoyoX = -dy*semianchoPie/longitud, apoyoY = dx*semianchoPie/longitud;
+  return {
+    inicio: punto(0.045),
+    fin: punto(0.955),
+    barras: Array.from({length:barrotes}, (_,i) => punto(0.045 + 0.91*(i+1)/(barrotes+1))),
+    pies: [punto(0.15), punto(0.85)].map(([x,y]) => [
+      [x-apoyoX, y-apoyoY],
+      [x+apoyoX, y+apoyoY]
+    ])
+  };
+}
+
 // Geometría simulada fija en coordenadas del plano. Dos módulos vecinos
 // comparten la misma coordenada de unión, también después de girar y ampliar.
 function crearVallas(zona, lados) {
@@ -42,7 +59,7 @@ function crearVallas(zona, lados) {
     let inicio = a;
     for (let j = 1; j <= cantidad; j++) {
       const fin = j === cantidad ? b : [a[0] + dx*j/cantidad, a[1] + dy*j/cantidad];
-      modulos.push([inicio, fin]);
+      modulos.push(crearModuloValla(inicio, fin));
       uniones.set(inicio.join(','), inicio);
       uniones.set(fin.join(','), fin);
       inicio = fin;
@@ -54,55 +71,64 @@ function crearVallas(zona, lados) {
 const vallas = plano.tramos.map(t => crearVallas(t.zona, referencias[t.id].ladosModulares));
 
 function dibujarCerramiento(valla, detalle) {
-  const {altura, zocalo, semianchoPie, barrotes} = perfilValla;
-  const borde = '#735318';
-  const metal = '#d4a536';
+  const {altura, zocalo, semianchoPie} = perfilValla;
+  const bastidor = detalle && scale >= 0.75;
+  const piezas = bastidor && scale >= 2;
+  const grosor = bastidor ? clamp(scale*0.18, 0.8, 3) : 1.5;
+  const margen = piezas ? 3 + semianchoPie*scale : 3;
+  const marcos = new Path2D(), zocalos = new Path2D();
+  const barras = new Path2D(), pies = new Path2D();
 
-  for (const [a,b] of valla.modulos) {
-    const dx = b[0] - a[0], dy = b[1] - a[1];
-    const longitud = Math.hypot(dx,dy);
-    const enModulo = t => [a[0] + t*dx, a[1] + t*dy];
-    const inicio = enModulo(0.045), fin = enModulo(0.955);
-    const cimaA = project(inicio,altura), cimaB = project(fin,altura);
-    const baseA = project(inicio), baseB = project(fin);
-    const contorno = [baseA,baseB,cimaB,cimaA];
+  for (const modulo of valla.modulos) {
+    const {inicio, fin} = modulo;
+    const cima = [project(inicio,altura), project(fin,altura)];
+    const base = bastidor ? [project(inicio), project(fin)] : [];
+    const contorno = bastidor ? [...base, cima[1], cima[0]] : cima;
+    if (!enPantalla(contorno, margen)) continue;
 
-    if (!detalle || scale < 0.75) {
-      shape([cimaA,cimaB], null, borde, 1.5, false);
-      continue;
+    trazar(marcos, contorno, bastidor);
+    if (bastidor) trazar(zocalos, [...base, project(fin,zocalo), project(inicio,zocalo)]);
+    if (!piezas) continue;
+    for (const barra of modulo.barras) {
+      trazar(barras, [project(barra,zocalo), project(barra,altura)], false);
     }
-
-    const grosor = clamp(scale*0.18, 0.8, 3);
-    shape([baseA,baseB,project(fin,zocalo),project(inicio,zocalo)], metal);
-    shape(contorno, null, borde, grosor);
-
-    if (scale >= 2) {
-      for (let j=1; j<=barrotes; j++) {
-        const barra = enModulo(0.045 + 0.91*j/(barrotes+1));
-        shape([project(barra,zocalo),project(barra,altura)], null, borde, grosor*0.7, false);
-      }
-      const apoyoX = -dy*semianchoPie/longitud, apoyoY = dx*semianchoPie/longitud;
-      for (const [x,y] of [enModulo(0.15),enModulo(0.85)]) {
-        shape([project([x-apoyoX,y-apoyoY]),project([x+apoyoX,y+apoyoY])], null, '#64543c', grosor, false);
-      }
-    }
+    for (const pie of modulo.pies) trazar(pies, pie.map(p => project(p)), false);
   }
 
+  if (bastidor) {
+    ctx.fillStyle = '#d4a536';
+    ctx.fill(zocalos);
+  }
+  ctx.strokeStyle = '#735318';
+  ctx.lineWidth = grosor;
+  ctx.stroke(marcos);
+  if (piezas) {
+    ctx.lineWidth = grosor*0.7;
+    ctx.stroke(barras);
+    ctx.lineWidth = grosor;
+    ctx.strokeStyle = '#64543c';
+    ctx.stroke(pies);
+  }
+
+  const radio = clamp(0.42*scale, detalle ? 1.7 : 1.3, 4.8);
+  const puntos = new Path2D();
   for (const p of detalle ? valla.uniones : valla.esquinas) {
     const [x,y] = project(p,altura);
-    ctx.beginPath();
-    ctx.arc(x,y,clamp(0.42*scale,detalle?1.7:1.3,4.8),0,Math.PI*2);
-    ctx.fillStyle = '#164c76';
-    ctx.fill();
-    ctx.lineWidth = 0.65;
-    ctx.strokeStyle = '#fff';
-    ctx.stroke();
+    if (x < -radio || x > width+radio || y < -radio || y > height+radio) continue;
+    puntos.moveTo(x+radio,y);
+    puntos.arc(x,y,radio,0,Math.PI*2);
   }
+  ctx.fillStyle = '#164c76';
+  ctx.fill(puntos);
+  ctx.lineWidth = 0.65;
+  ctx.strokeStyle = '#fff';
+  ctx.stroke(puntos);
 }
 
 // Cada pieza roja y cada flecha tienen su propia huella extraída del PDF.
 function dibujarBarrera(huella) {
   const base = huella.map(p => project(p));
+  if (!enPantalla(base, 1 + 0.6*scale)) return;
   const cima = huella.map(p => project(p,0.6));
   for (let i=0;i<base.length;i++) {
     const j = (i+1)%base.length;

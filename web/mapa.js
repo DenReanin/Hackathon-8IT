@@ -4,6 +4,8 @@ const inclinacionInicial = 0.48;
 const camera = {x:815,y:676,angle:0,pitch:inclinacionInicial,zoom:1};
 const pointers = new Map();
 let width, height, scale, selected = null, pins = [], gesture, dragged = false;
+let cosGiro, senGiro, cosInclinacion, senInclinacion;
+let fotogramaPendiente = null;
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 
 const heading = document.querySelector('h1');
@@ -63,18 +65,41 @@ document.querySelectorAll('[data-panel]').forEach(boton => {
 });
 
 function project([x,y], z=0) {
-  const dx=x-camera.x, dy=y-camera.y, c=Math.cos(camera.angle), s=Math.sin(camera.angle);
-  return [width/2+(dx*c-dy*s)*scale,height/2+((dx*s+dy*c)*Math.cos(camera.pitch)-z*Math.sin(camera.pitch))*scale];
+  const dx = x - camera.x, dy = y - camera.y;
+  return [
+    width/2 + (dx*cosGiro - dy*senGiro)*scale,
+    height/2 + ((dx*senGiro + dy*cosGiro)*cosInclinacion - z*senInclinacion)*scale
+  ];
 }
+
+function enPantalla(puntos, margen=0) {
+  let izquierda = Infinity, arriba = Infinity, derecha = -Infinity, abajo = -Infinity;
+  for (const [x,y] of puntos) {
+    izquierda = Math.min(izquierda, x);
+    derecha = Math.max(derecha, x);
+    arriba = Math.min(arriba, y);
+    abajo = Math.max(abajo, y);
+  }
+  return derecha >= -margen && izquierda <= width + margen &&
+    abajo >= -margen && arriba <= height + margen;
+}
+
+function trazar(path, points, closed=true) {
+  for (const [i,[x,y]] of points.entries()) {
+    if (i) path.lineTo(x,y);
+    else path.moveTo(x,y);
+  }
+  if (closed) path.closePath();
+}
+
 function shape(points, fill, stroke, weight=1, closed=true) {
   ctx.beginPath();
-  points.forEach(([x,y],i)=>i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
-  if(closed) ctx.closePath();
+  trazar(ctx, points, closed);
   if(fill){ctx.fillStyle=fill;ctx.fill();}
   if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=weight;ctx.stroke();}
 }
-function building(footprint, altoContraste) {
-  const base=footprint.map(p=>project(p)),roof=footprint.map(p=>project(p,8));
+function building(base, relieve, altoContraste) {
+  const roof = base.map(([x,y]) => [x, y - relieve]);
   for(let i=0;i<base.length;i++){
     const j=(i+1)%base.length;
     if(base[j][0]<base[i][0]){
@@ -83,6 +108,32 @@ function building(footprint, altoContraste) {
     }
   }
   shape(roof, altoContraste ? '#f4f4f4' : '#e1e4de', altoContraste ? '#696969' : '#cbd0c8',0.75);
+}
+
+function dibujarEdificios(altoContraste) {
+  const relieve = 8*senInclinacion*scale;
+  const difuminado = Math.min(2*scale, 8);
+  const margen = relieve + difuminado + 3*scale;
+  const sombras = new Path2D();
+  const edificios = [];
+  for (const contorno of plano.edificios) {
+    const base = contorno.map(p => project(p));
+    if (!enPantalla(base, margen)) continue;
+    edificios.push({base, profundidad:base.reduce((s, [,y]) => s+y, 0)/base.length});
+    trazar(sombras, base);
+  }
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(52,66,62,.08)';
+  ctx.shadowBlur = difuminado;
+  ctx.shadowOffsetX = 2*scale;
+  ctx.shadowOffsetY = 3*scale;
+  ctx.fillStyle = '#c8ceca';
+  ctx.fill(sombras);
+  ctx.restore();
+
+  edificios.sort((a,b) => a.profundidad - b.profundidad);
+  for (const {base} of edificios) building(base, relieve, altoContraste);
 }
 function anguloInicial() {
   if (width < 600) return selected === null ? -1.17 : -1.10;
@@ -98,21 +149,23 @@ function escalaBase() {
 }
 
 function draw() {
+  if (fotogramaPendiente !== null) {
+    cancelAnimationFrame(fotogramaPendiente);
+    fotogramaPendiente = null;
+  }
   if (!width || !height) return;
   const narrow = width < 600;
   const altoContraste = contraste.checked;
   scale = escalaBase()*camera.zoom;
+  cosGiro = Math.cos(camera.angle);
+  senGiro = Math.sin(camera.angle);
+  cosInclinacion = Math.cos(camera.pitch);
+  senInclinacion = Math.sin(camera.pitch);
   ctx.clearRect(0,0,width,height);
   ctx.lineJoin='round';ctx.lineCap='round';
   plano.isletas.forEach(p=>shape(p.map(v=>project(v)),'#e7e9e3','#c4cbc5'));
   plano.manzanas.forEach(p=>shape(p.map(v=>project(v)),'#f1f1eb','#d9ddd5'));
-  ctx.save();
-  ctx.shadowColor='rgba(52,66,62,.08)';ctx.shadowBlur=Math.min(2*scale,8);
-  ctx.shadowOffsetX=2*scale;ctx.shadowOffsetY=3*scale;
-  for(const footprint of plano.edificios)shape(footprint.map(p=>project(p)),'#c8ceca');
-  ctx.restore();
-  const depth=p=>p.reduce((sum,v)=>sum+project(v)[1],0)/p.length;
-  [...plano.edificios].sort((a,b)=>depth(a)-depth(b)).forEach(footprint => building(footprint, altoContraste));
+  dibujarEdificios(altoContraste);
   pins=[];
   const used=[];
   plano.tramos.forEach((t,i)=>{
@@ -176,13 +229,23 @@ function draw() {
     ctx.strokeText(name,px,py);ctx.fillStyle=i===0?'#263638':'#52606a';ctx.fillText(name,px,py);
   });
 }
+
+function programarDibujo() {
+  if (fotogramaPendiente !== null) return;
+  fotogramaPendiente = requestAnimationFrame(() => {
+    fotogramaPendiente = null;
+    draw();
+  });
+}
+
 function resize() {
   const box=canvas.getBoundingClientRect();
   if(!box.width||!box.height) return;
   const vistaInicial = !width || (camera.zoom === 1 && camera.angle === anguloInicial());
   width=box.width;height=box.height;
   if (vistaInicial) camera.angle = anguloInicial();
-  const ratio=Math.min(window.devicePixelRatio||1,4);
+  const esMovil = width < 600 || matchMedia('(pointer: coarse)').matches;
+  const ratio = Math.min(window.devicePixelRatio || 1, esMovil ? 2 : 4);
   canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
   ctx.setTransform(ratio,0,0,ratio,0,0); draw();
 }
@@ -270,9 +333,9 @@ function zoom(factor,desde=[width/2,height/2],hasta=desde,giro=0){
   scale=escalaBase()*camera.zoom;
   const despues=desplazamientoPlano(hasta);
   moverCentro(camera.x + antes[0] - despues[0], camera.y + antes[1] - despues[1]);
-  draw();
+  programarDibujo();
 }
-function turn(angle,pitch=0){camera.angle+=angle;camera.pitch=clamp(camera.pitch+pitch,0,1.02);draw();}
+function turn(angle,pitch=0){camera.angle+=angle;camera.pitch=clamp(camera.pitch+pitch,0,1.02);programarDibujo();}
 document.querySelector('#zoomIn').onclick=()=>zoom(1.3);
 document.querySelector('#zoomOut').onclick=()=>zoom(1/1.3);
 document.querySelector('#rotate').onclick=()=>turn(Math.PI/12);
@@ -326,7 +389,7 @@ canvas.onpointermove=e=>{
     if(e.shiftKey||e.buttons===2){turn(dx*.008,dy*.005);return;}
     pan(dx,dy);
   }
-  draw();
+  programarDibujo();
 };
 canvas.onpointerup = e => {
   if (!pointers.delete(e.pointerId) || dragged) return;

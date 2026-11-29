@@ -123,12 +123,12 @@ main[data-view="mapa"] h1 { font-size: clamp(1.25rem, 2.5vw, 1.75rem); }
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 6px;
-  padding-block: 4px;
+  gap: 8px;
+  padding-block: 6px 4px;
 }
 
 .map-actions button {
-  min-height: 48px;
+  min-height: 54px;
   overflow-wrap: anywhere;
 }
 
@@ -359,7 +359,7 @@ nav {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   width: min(37rem, calc(100% - 16px));
   padding: 5px;
-  margin: 4px 0 max(8px, env(safe-area-inset-bottom));
+  margin: 10px 0 max(8px, env(safe-area-inset-bottom));
   border: 1px solid var(--border);
   border-radius: 16px;
   background: white;
@@ -387,11 +387,11 @@ nav [aria-current] { background: var(--blue-light); color: var(--blue); font-wei
   main { padding: 12px 12px 20px; }
   .heading { display: block; margin-bottom: 4px; }
   .stage { height: clamp(250px, 42svh, 440px); border-radius: 12px; }
-  .mast > span, .map-actions button, .volver { font-size: .8125rem; }
+  .mast > span, .volver { font-size: .8125rem; }
   .mast { flex-wrap: nowrap; gap: 8px; padding: 7px 10px; }
   .mast > span { text-align: end; }
   .volver { padding-inline: 8px; }
-  .map-actions button { padding-inline: 4px; }
+  .map-actions button { padding-inline: 4px; font-size: .875rem; }
   #panel-mapa:not([data-panel="detalle"]) { margin-block: auto 10px; }
   nav { gap: 2px; padding: 4px; width: min(23rem, calc(100% - 8px)); }
   nav button { flex-direction: column; gap: 2px; padding: 4px 1px; font-size: clamp(.75rem, 3.4vw, .8125rem); }
