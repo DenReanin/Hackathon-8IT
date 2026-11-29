@@ -157,13 +157,15 @@ main[data-view="mapa"] h1 { font-size: clamp(1.25rem, 2.5vw, 1.75rem); }
 
 .panel-heading {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
   margin-bottom: 12px;
 }
 
-.panel-heading h2 { margin: 0; }
+.panel-heading h2 { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.panel-heading form { margin-inline-start: auto; }
 
 .contraste-control {
   display: inline-flex;
@@ -329,6 +331,7 @@ canvas:active { cursor: grabbing; }
 }
 
 .segments a:hover span { text-decoration: underline; }
+.segments a span { min-width: 0; overflow-wrap: anywhere; }
 .segments a[aria-current] { border-color: var(--blue); background: var(--blue-light); }
 .segments small { display: block; margin-top: 2px; font-weight: 400; }
 .segments b { display: grid; place-items: center; min-width: 26px; height: 26px; border-radius: 50%; background: var(--blue-light); color: var(--blue); }
