@@ -346,12 +346,47 @@ canvas:active { cursor: grabbing; }
 #abrir-recorte { display: inline-flex; align-items: center; min-height: 44px; }
 .map-note { margin: 15px 0 0; color: #485961; font-size: .875rem; line-height: 1.5; }
 
-article button {
-  padding: 8px 14px;
-  border: 1px solid var(--control-border);
-  border-radius: 10px;
-  background: white;
+.aviso {
+  padding: clamp(14px, 3vw, 26px);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--blue);
+  border-radius: 14px;
+  background: #fff;
+  overflow-wrap: anywhere;
 }
+
+.aviso h2 { margin-bottom: 4px; }
+
+.aviso-fecha {
+  margin: 0 0 14px;
+  color: #45545e;
+  font-size: .875rem;
+}
+
+.aviso-fecha time { font-weight: 650; }
+
+.aviso-tramos {
+  margin: 0 0 18px;
+  padding: 12px 12px 12px 2rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--blue-light);
+}
+
+.aviso-tramos li + li { margin-top: 10px; }
+.aviso-tramos span { display: block; }
+
+.aviso button {
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 1px solid var(--blue);
+  border-radius: 10px;
+  background: var(--blue);
+  color: #fff;
+  font-weight: 650;
+}
+
+.aviso button:hover { text-decoration: underline; }
 
 nav {
   justify-self: center;
@@ -392,6 +427,7 @@ nav [aria-current] { background: var(--blue-light); color: var(--blue); font-wei
   .mast > span { text-align: end; }
   .volver { padding-inline: 8px; }
   .map-actions button { padding-inline: 4px; font-size: .875rem; }
+  .aviso button { width: 100%; }
   #panel-mapa:not([data-panel="detalle"]) { margin-block: auto 10px; }
   nav { gap: 2px; padding: 4px; width: min(23rem, calc(100% - 8px)); }
   nav button { flex-direction: column; gap: 2px; padding: 4px 1px; font-size: clamp(.75rem, 3.4vw, .8125rem); }

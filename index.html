@@ -94,10 +94,13 @@
     </dialog>
 
     <section id="vista-avisos" hidden>
-      <article>
-        <small>Información del plano · Noviembre de 2026</small>
-        <h2>Dos zonas de obra en Reyes Católicos</h2>
-        <p>El plano recoge trabajos de saneamiento entre Óscar Esplá y Churruca y de abastecimiento entre Pintor Aparicio y Portugal.</p>
+      <article class="aviso" aria-labelledby="titulo-aviso">
+        <h2 id="titulo-aviso">Obras en Reyes Católicos</h2>
+        <p class="aviso-fecha">Plano de <time datetime="2026-11">noviembre de 2026</time></p>
+        <ul class="aviso-tramos">
+          <li><strong>Óscar Esplá – Churruca</strong><span>Trabajos de saneamiento</span></li>
+          <li><strong>Pintor Aparicio – Portugal</strong><span>Trabajos de abastecimiento</span></li>
+        </ul>
         <button id="volver" type="button">Ver en el mapa</button>
       </article>
     </section>
