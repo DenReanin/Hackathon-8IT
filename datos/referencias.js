@@ -7,6 +7,14 @@ const perfilValla = {
   barrotes: 8
 };
 
+// Enlaces públicos que comparta el equipo. Un valor vacío mantiene el acceso oculto.
+const enlacesWhatsApp = {
+  incidencias: '',
+  chatGeneral: '',
+  canalObras: '',
+  canalGeneral: ''
+};
+
 // Posiciones transcritas de la hoja rectificada, en las mismas unidades que el plano.
 const referencias = {
   saneamiento: {
@@ -42,6 +50,7 @@ const referencias = {
       'Junto a Óscar Esplá y junto a Churruca, el plano dibuja un tramo transversal que une ambos lados.',
       'En Churruca el itinerario gira y se prolonga por Churruca a ambos lados del cruce.'
     ],
+    estado: 'Entre Óscar Esplá y Churruca, el plano dibuja un recorrido a pie a cada lado de la obra de saneamiento. Está pendiente comprobar en calle si ambos pasos están disponibles.',
     texto:'En Óscar Esplá hay señales de obras, límite de 20 km/h, dirección obligatoria y restricción de giro. En Churruca aparecen señales de obras, límite de 20 km/h y dos piezas de barrera de hormigón.'
   },
   abastecimiento: {
@@ -92,6 +101,7 @@ const referencias = {
       'Entre Pintor Aparicio y Portugal, el paso a pie discurre por un lado de la obra, junto a la acera.',
       'Al llegar a Portugal, el itinerario gira hacia esa calle. El plano dibuja también un ramal hacia el otro lado de Reyes Católicos cerca de ese cruce.'
     ],
+    estado: 'Entre Pintor Aparicio y Portugal, el plano dibuja un recorrido a pie junto a la obra de abastecimiento. Está pendiente comprobar en calle si ese paso y los cruces de Pintor Aparicio están disponibles.',
     texto:'En Pintor Aparicio aparecen señales de obras y límite de 20 km/h. El lado de la obra opuesto al itinerario tiene barreras de hormigón. La parroquia de San Pascual está en Reyes Católicos, 36, cerca de Pintor Aparicio. Hacia Portugal, el plano señala un acceso de vehículos y el garaje Cartago.'
   }
 };

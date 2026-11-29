@@ -14,7 +14,7 @@ RAIZ = Path(__file__).resolve().parent
 EXTENSIONES_PUBLICAS = {
     "datos": {".js"},
     "web": {".css", ".js"},
-    "recursos": {".svg", ".webp"},
+    "recursos": {".svg", ".webp", ".mp3"},
     "docs": {".webp"},
 }
 

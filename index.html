@@ -10,6 +10,7 @@
   <script defer src="datos/reyes-catolicos.js"></script>
   <script defer src="datos/referencias.js"></script>
   <script defer src="web/elementos.js"></script>
+  <script defer src="web/lectura.js"></script>
   <script defer src="web/mapa.js"></script>
 </head>
 <body>
@@ -44,6 +45,10 @@
           <button id="zoomOut" type="button" aria-label="Reducir">−</button>
           <button id="rotate" type="button" aria-label="Girar el mapa" title="Girar el mapa">↻</button>
         </div>
+        <div class="audio-mapa">
+          <button type="button" data-audio="mapa">Escuchar estado</button>
+          <p class="audio-estado" role="status"></p>
+        </div>
         <details class="map-options">
           <summary>Mover el mapa</summary>
           <div class="map-options-buttons" role="group" aria-label="Desplazar e inclinar el mapa">
@@ -69,9 +74,11 @@
         <form method="dialog"><button type="submit">Cerrar</button></form>
       </div>
       <section id="obras" hidden>
+        <p id="estado-general"></p>
         <div class="segments"></div>
       </section>
       <section id="detalle" hidden>
+        <p id="estado-tramo"></p>
         <ol id="resumen-tramo"></ol>
         <p id="nota-cruce" hidden>El plano muestra dos marcas rayadas en Pintor Aparicio. Está pendiente de confirmar si se pueden usar como pasos de peatones durante la obra.</p>
         <details id="documentacion">
@@ -94,20 +101,41 @@
     </dialog>
 
     <section id="vista-avisos" hidden>
-      <article class="aviso" aria-labelledby="titulo-aviso">
+      <article class="aviso contenido-lectura" aria-labelledby="titulo-aviso">
         <h2 id="titulo-aviso">Obras en Reyes Católicos</h2>
         <p class="aviso-fecha">Plano de <time datetime="2026-11">noviembre de 2026</time></p>
         <ul class="aviso-tramos">
           <li><strong>Óscar Esplá – Churruca</strong><span>Trabajos de saneamiento</span></li>
           <li><strong>Pintor Aparicio – Portugal</strong><span>Trabajos de abastecimiento</span></li>
         </ul>
+        <details class="explicacion-aviso">
+          <summary>Qué está pasando</summary>
+          <p id="explicacion-obras">El plano de noviembre de 2026 recoge trabajos de saneamiento entre Óscar Esplá y Churruca, y de abastecimiento entre Pintor Aparicio y Portugal. El plano dibuja recorridos a pie junto a las obras. Está pendiente comprobar en calle si los pasos están disponibles.</p>
+        </details>
+        <div class="controles-lectura" role="group" aria-label="Opciones de lectura">
+          <button type="button" data-audio="avisos">Escuchar estado</button>
+          <button type="button" data-texto-grande aria-pressed="false">Texto grande</button>
+        </div>
+        <p class="audio-estado" role="status"></p>
         <button id="volver" type="button">Ver en el mapa</button>
       </article>
     </section>
     <section id="vista-comunicaciones" hidden>
-      <article>
-        <h2>WhatsApp</h2>
-        <p>El enlace de WhatsApp estará disponible aquí cuando se confirme.</p>
+      <article class="aviso contenido-lectura" aria-labelledby="titulo-whatsapp">
+        <h2 id="titulo-whatsapp">WhatsApp</h2>
+        <p>Los chats permiten escribir al equipo. Los canales sirven para seguir los avisos.</p>
+        <button type="button" data-texto-grande aria-pressed="false">Texto grande</button>
+        <p id="estado-whatsapp">Los enlaces se añadirán cuando estén confirmados.</p>
+        <dl class="contactos-whatsapp">
+          <dt>Chat de incidencias</dt>
+          <dd>Para avisar de una valla desplazada, un obstáculo o un paso bloqueado.<a data-whatsapp="incidencias" hidden>Comunicar una incidencia</a></dd>
+          <dt>Chat general</dt>
+          <dd>Para preguntar por una obra o por el recorrido a pie.<a data-whatsapp="chatGeneral" hidden>Abrir el chat general</a></dd>
+          <dt>Canal de obras</dt>
+          <dd>Para recibir avisos sobre Reyes Católicos y cambios en los recorridos.<a data-whatsapp="canalObras" hidden>Seguir el canal de obras</a></dd>
+          <dt>Canal general</dt>
+          <dd>Para conocer nuevas obras, próximos cortes y reaperturas.<a data-whatsapp="canalGeneral" hidden>Seguir el canal general</a></dd>
+        </dl>
       </article>
     </section>
   </main>

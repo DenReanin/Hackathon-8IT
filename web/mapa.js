@@ -4,6 +4,7 @@ const inclinacionInicial = 0.48;
 const camera = {x:815,y:676,angle:0,pitch:inclinacionInicial,zoom:1};
 const pointers = new Map();
 let width, height, scale, selected = null, pins = [], gesture, dragged = false;
+let gestoDoble = null;
 let cosGiro, senGiro, cosInclinacion, senInclinacion;
 let fotogramaPendiente = null;
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
@@ -154,6 +155,7 @@ function draw() {
     fotogramaPendiente = null;
   }
   if (!width || !height) return;
+  actualizarGestoDoble();
   const narrow = width < 600;
   const altoContraste = contraste.checked;
   scale = escalaBase()*camera.zoom;
@@ -301,8 +303,12 @@ function updateWork(t) {
   }
 
   canvas.setAttribute('aria-label', t ? 'Plano de ' + t.nombre : 'Plano general de Reyes Católicos');
+  actualizarLectura(t);
 }
 function openAddress() {
+  detenerAudio();
+  pointers.clear();
+  gestoDoble = null;
   const ruta = location.hash.match(/^#(obra|avisos|comunicaciones)(?:\/([a-z-]+))?$/);
   const vista = vistas.includes(ruta?.[1]) ? ruta[1] : 'mapa';
   const indice = plano.tramos.findIndex(tramo => tramo.id === ruta?.[2]);
@@ -326,13 +332,16 @@ function desplazamientoPlano([x,y]){
   const c=Math.cos(camera.angle), s=Math.sin(camera.angle);
   return [dx*c+dy*s,-dx*s+dy*c];
 }
-function zoom(factor,desde=[width/2,height/2],hasta=desde,giro=0){
+function transformarVista(factor, desde, hasta, giro) {
   const antes=desplazamientoPlano(desde);
   camera.zoom=clamp(camera.zoom*factor,0.65,24);
   camera.angle+=giro;
   scale=escalaBase()*camera.zoom;
   const despues=desplazamientoPlano(hasta);
   moverCentro(camera.x + antes[0] - despues[0], camera.y + antes[1] - despues[1]);
+}
+function zoom(factor, desde=[width/2,height/2]) {
+  transformarVista(factor, desde, desde, 0);
   programarDibujo();
 }
 function turn(angle,pitch=0){camera.angle+=angle;camera.pitch=clamp(camera.pitch+pitch,0,1.02);programarDibujo();}
@@ -358,9 +367,56 @@ canvas.onwheel = e => {
 };
 canvas.oncontextmenu=e=>e.preventDefault();
 const point=e=>{const r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
-function pair(){
-  const [a,b]=pointers.values(),dx=b[0]-a[0],dy=b[1]-a[1];
-  return {angle:Math.atan2(dy,dx),length:Math.max(1,Math.hypot(dx,dy)),x:(a[0]+b[0])/2,y:(a[1]+b[1])/2};
+function medirDedos() {
+  const [a,b] = pointers.values();
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  return {
+    dedos: [a,b],
+    centro: [(a[0]+b[0])/2, (a[1]+b[1])/2],
+    angulo: Math.atan2(dy,dx),
+    distancia: Math.max(1, Math.hypot(dx,dy))
+  };
+}
+
+function actualizarGestoDoble() {
+  if (!gestoDoble) return;
+  const antes = gestoDoble.anterior, ahora = medirDedos();
+  const cambioAngulo = ahora.angulo - antes.angulo;
+  const giro = Math.atan2(Math.sin(cambioAngulo), Math.cos(cambioAngulo));
+  const factor = ahora.distancia / antes.distancia;
+  const dx = ahora.centro[0] - antes.centro[0], dy = ahora.centro[1] - antes.centro[1];
+
+  if (!gestoDoble.tipo) {
+    const movimientos = ahora.dedos.map(([x,y],i) => [x-antes.dedos[i][0], y-antes.dedos[i][1]]);
+    const distancias = movimientos.map(([x,y]) => Math.hypot(x,y));
+    const cambiaEscala = Math.abs(Math.log(factor));
+    const vertical = movimientos.every(([x,y]) => Math.sign(y) === Math.sign(dy) && Math.abs(y) > Math.max(4, Math.abs(x)*1.2));
+    if (vertical && Math.abs(dy) >= 8 && Math.abs(giro) < 0.12 && cambiaEscala < 0.09) {
+      gestoDoble.tipo = 'inclinacion';
+    } else {
+      // Los dos eventos de un mismo movimiento pueden llegar en momentos distintos.
+      if (Math.min(...distancias) < 3 && Math.max(...distancias) < 28 &&
+        performance.now() - gestoDoble.inicio < 45) return;
+      if (Math.hypot(dx,dy) < 9 && Math.abs(giro) < 0.065 && cambiaEscala < 0.045) return;
+      gestoDoble.tipo = 'transformacion';
+    }
+  }
+
+  if (gestoDoble.tipo === 'inclinacion') {
+    camera.pitch = clamp(camera.pitch + dy*0.006, 0, 1.02);
+  } else {
+    transformarVista(factor, antes.centro, ahora.centro, giro);
+  }
+  gestoDoble.anterior = ahora;
+}
+
+function soltarPuntero(id) {
+  if (!pointers.delete(id)) return false;
+  if (gestoDoble) {
+    gestoDoble = null;
+    gesture = pointers.values().next().value;
+  }
+  return true;
 }
 canvas.onpointerdown = e => {
   if (pointers.size >= 2 || (e.button !== 0 && e.button !== 2)) return;
@@ -372,33 +428,35 @@ canvas.onpointerdown = e => {
     gesture = posicion;
   } else {
     dragged = true;
+    gestoDoble = {anterior:medirDedos(), inicio:performance.now(), tipo:null};
   }
 };
 canvas.onpointermove=e=>{
   if(!pointers.has(e.pointerId))return;
-  const old=pointers.get(e.pointerId),before=pointers.size===2?pair():null;
-  pointers.set(e.pointerId,point(e));
-  if(before){
-    const after=pair();
-    zoom(after.length/before.length,[before.x,before.y],[after.x,after.y],after.angle-before.angle);
-    return;
-  }else{
-    const [x,y]=point(e), dx=x-old[0],dy=y-old[1];
-    if(Math.hypot(x-gesture[0],y-gesture[1])>4)dragged=true;
-    if(!dragged)return;
-    if(e.shiftKey||e.buttons===2){turn(dx*.008,dy*.005);return;}
+  const old = pointers.get(e.pointerId), posicion = point(e);
+  pointers.set(e.pointerId, posicion);
+  if (!gestoDoble) {
+    const [x,y]=posicion, dx=x-old[0],dy=y-old[1];
+    if (Math.hypot(x-gesture[0],y-gesture[1]) > 4) dragged=true;
+    if (!dragged) return;
+    if (e.shiftKey || e.buttons === 2) {
+      turn(dx*0.008,dy*0.005);
+      return;
+    }
     pan(dx,dy);
   }
   programarDibujo();
 };
 canvas.onpointerup = e => {
-  if (!pointers.delete(e.pointerId) || dragged) return;
+  if (!pointers.has(e.pointerId)) return;
+  actualizarGestoDoble();
+  if (!soltarPuntero(e.pointerId) || dragged) return;
   const [px, py] = point(e);
   const indice = pins.findIndex(([x,y]) => Math.hypot(px - x, py - y) < 22);
   if (indice >= 0) location.hash = 'obra/' + plano.tramos[indice].id;
 };
 function cancelarPuntero(e) {
-  if (pointers.delete(e.pointerId)) {
+  if (soltarPuntero(e.pointerId)) {
     dragged = true;
   }
 }

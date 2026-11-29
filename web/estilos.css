@@ -218,7 +218,7 @@ canvas:active { cursor: grabbing; }
 
 .controls.right { right: 10px; left: auto; flex-direction: column; }
 
-.controls button, .map-options button, .map-options summary {
+.controls button, .audio-mapa button, .map-options button, .map-options summary {
   border: 1px solid var(--control-border);
   border-radius: 10px;
   background: #fff;
@@ -232,6 +232,38 @@ canvas:active { cursor: grabbing; }
 .controls button { padding: 0; font-size: 1.4rem; }
 .controls svg { vertical-align: middle; }
 
+.audio-mapa {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  max-width: calc(50% - 12px);
+}
+
+.audio-mapa button {
+  padding: 8px 10px;
+  color: var(--blue);
+  font-size: .875rem;
+  font-weight: 650;
+}
+
+.audio-estado {
+  margin: 0;
+  color: #604520;
+}
+
+.audio-mapa .audio-estado:not(:empty) {
+  max-width: 28ch;
+  margin-bottom: 6px;
+  padding: 6px 9px;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  background: #fff;
+  font-size: .875rem;
+}
+
 .map-options {
   position: absolute;
   right: 10px;
@@ -239,8 +271,11 @@ canvas:active { cursor: grabbing; }
   max-width: calc(100% - 20px);
 }
 
+.map-options:not([open]) { max-width: calc(50% - 12px); }
+
 .map-options summary {
   width: fit-content;
+  max-width: 100%;
   margin-inline-start: auto;
   padding: 10px;
   font-size: .875rem;
@@ -349,7 +384,6 @@ canvas:active { cursor: grabbing; }
 .aviso {
   padding: clamp(14px, 3vw, 26px);
   border: 1px solid var(--border);
-  border-top: 4px solid var(--blue);
   border-radius: 14px;
   background: #fff;
   overflow-wrap: anywhere;
@@ -360,7 +394,7 @@ canvas:active { cursor: grabbing; }
 .aviso-fecha {
   margin: 0 0 14px;
   color: #45545e;
-  font-size: .875rem;
+  font-size: .875em;
 }
 
 .aviso-fecha time { font-weight: 650; }
@@ -387,6 +421,38 @@ canvas:active { cursor: grabbing; }
 }
 
 .aviso button:hover { text-decoration: underline; }
+
+.explicacion-aviso { margin-bottom: 12px; }
+.explicacion-aviso summary { padding-block: 8px; color: var(--blue); font-weight: 650; cursor: pointer; }
+.explicacion-aviso p { margin: 2px 0 10px; }
+
+.controles-lectura {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.aviso [data-audio], .aviso [data-texto-grande] {
+  border-color: var(--control-border);
+  background: #fff;
+  color: var(--blue);
+}
+
+.aviso [data-texto-grande][aria-pressed="true"] {
+  background: var(--blue-light);
+  border-color: var(--blue);
+  text-decoration: underline;
+}
+
+.aviso .audio-estado:not(:empty) { margin-bottom: 12px; }
+[data-lectura-grande="true"] .contenido-lectura { font-size: 1.25em; }
+[data-lectura-grande="true"] .contenido-lectura h2 { font-size: 1.2em; }
+
+.contactos-whatsapp { margin: 16px 0 0; }
+.contactos-whatsapp dt { border-top: 1px solid var(--border); padding-top: 10px; font-weight: 650; }
+.contactos-whatsapp dd { margin: 4px 0 12px; }
+.contactos-whatsapp a { display: flex; align-items: center; width: fit-content; max-width: 100%; min-height: 44px; }
 
 nav {
   justify-self: center;
@@ -428,6 +494,7 @@ nav [aria-current] { background: var(--blue-light); color: var(--blue); font-wei
   .volver { padding-inline: 8px; }
   .map-actions button { padding-inline: 4px; font-size: .875rem; }
   .aviso button { width: 100%; }
+  .controles-lectura button { flex: 1 1 8rem; width: auto; }
   #panel-mapa:not([data-panel="detalle"]) { margin-block: auto 10px; }
   nav { gap: 2px; padding: 4px; width: min(23rem, calc(100% - 8px)); }
   nav button { flex-direction: column; gap: 2px; padding: 4px 1px; font-size: clamp(.75rem, 3.4vw, .8125rem); }
