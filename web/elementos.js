@@ -38,7 +38,7 @@ function crearVallas(zona, lados) {
   for (const lado of lados) {
     const a = zona[lado], b = zona[(lado + 1) % zona.length];
     const dx = b[0] - a[0], dy = b[1] - a[1];
-    const cantidad = Math.ceil(Math.hypot(dx, dy) / 19);
+    const cantidad = Math.ceil(Math.hypot(dx, dy) / perfilValla.longitud);
     let inicio = a;
     for (let j = 1; j <= cantidad; j++) {
       const fin = j === cantidad ? b : [a[0] + dx*j/cantidad, a[1] + dy*j/cantidad];
@@ -54,36 +54,61 @@ function crearVallas(zona, lados) {
 const vallas = plano.tramos.map(t => crearVallas(t.zona, referencias[t.id].ladosModulares));
 
 function dibujarCerramiento(valla, detalle) {
-  const alto = 1.35;
+  const {altura, zocalo, semianchoPie, barrotes} = perfilValla;
+  const borde = '#735318';
+  const metal = '#d4a536';
+
   for (const [a,b] of valla.modulos) {
-    const cimaA = project(a,alto), cimaB = project(b,alto);
-    if (detalle && scale > 3) {
-      // Zócalo y montantes del módulo conceptual, con el mismo par de extremos.
-      shape([project(a),project(b),project(b,0.46),project(a,0.46)],'#bd943c');
-      for (let j=0;j<4;j++) {
-        const t=j/4, p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
-        shape([project(p),project(p,alto)],null,'#ac842e',clamp(scale*0.10,0.6,2.6),false);
-      }
-      shape([project(b),cimaB],null,'#ac842e',clamp(scale*0.10,0.6,2.6),false);
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const longitud = Math.hypot(dx,dy);
+    const enModulo = t => [a[0] + t*dx, a[1] + t*dy];
+    const inicio = enModulo(0.045), fin = enModulo(0.955);
+    const cimaA = project(inicio,altura), cimaB = project(fin,altura);
+    const baseA = project(inicio), baseB = project(fin);
+    const contorno = [baseA,baseB,cimaB,cimaA];
+
+    if (!detalle || scale < 0.75) {
+      shape([cimaA,cimaB], null, borde, 1.5, false);
+      continue;
     }
-    shape([cimaA,cimaB],null,'#a47921',clamp(0.34*scale,1,4),false);
+
+    const grosor = clamp(scale*0.18, 0.8, 3);
+    shape([baseA,baseB,project(fin,zocalo),project(inicio,zocalo)], metal);
+    shape(contorno, null, borde, grosor);
+
+    if (scale >= 2) {
+      for (let j=1; j<=barrotes; j++) {
+        const barra = enModulo(0.045 + 0.91*j/(barrotes+1));
+        shape([project(barra,zocalo),project(barra,altura)], null, borde, grosor*0.7, false);
+      }
+      const apoyoX = -dy*semianchoPie/longitud, apoyoY = dx*semianchoPie/longitud;
+      for (const [x,y] of [enModulo(0.15),enModulo(0.85)]) {
+        shape([project([x-apoyoX,y-apoyoY]),project([x+apoyoX,y+apoyoY])], null, '#64543c', grosor, false);
+      }
+    }
   }
-  ctx.fillStyle = '#195675';
+
   for (const p of detalle ? valla.uniones : valla.esquinas) {
-    const [x,y] = project(p,alto);
-    ctx.beginPath();ctx.arc(x,y,clamp(0.43*scale,detalle?1.45:1,5),0,Math.PI*2);ctx.fill();
+    const [x,y] = project(p,altura);
+    ctx.beginPath();
+    ctx.arc(x,y,clamp(0.42*scale,detalle?1.7:1.3,4.8),0,Math.PI*2);
+    ctx.fillStyle = '#164c76';
+    ctx.fill();
+    ctx.lineWidth = 0.65;
+    ctx.strokeStyle = '#fff';
+    ctx.stroke();
   }
 }
 
 // Cada pieza roja y cada flecha tienen su propia huella extraída del PDF.
-function dibujarJersey(huella) {
+function dibujarBarrera(huella) {
   const base = huella.map(p => project(p));
   const cima = huella.map(p => project(p,0.6));
   for (let i=0;i<base.length;i++) {
     const j = (i+1)%base.length;
     shape([base[i],base[j],cima[j],cima[i]],'#994e43');
   }
-  shape(cima,'#c86b58','#9c5145',0.45);
+  shape(cima,'#bc6254','#853c30',0.7);
 }
 
 function dibujarReferencias(ref, etiquetas) {

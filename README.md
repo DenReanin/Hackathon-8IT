@@ -38,27 +38,31 @@ Añade el fragmento correspondiente a la dirección pública del sitio. Cada eti
 | Pintor Aparicio – Portugal | `#obra/abastecimiento` |
 | Mapa general | `#mapa` |
 
-La portada sin fragmento abre Óscar Esplá – Churruca como ejemplo. La referencia es la obra asociada al cartel. El visor funciona sin solicitar ubicación al teléfono.
+La portada sin fragmento abre el mapa general con las dos obras. La referencia es la obra asociada al cartel. El visor funciona sin solicitar ubicación al teléfono.
 
 ## Origen del modelo
 
 El dibujo utiliza como referencia el PDF de Reyes Católicos de noviembre de 2026, girado para leer el eje de la calle. Las coordenadas son locales al dibujo. Para actualizar el modelo, revisa los contornos contra el plano y edita sus vértices en el archivo de datos. El visor regenera el relieve al abrir la página.
 
-Los ejes peatonales se han extraído de los trazos verdes vectoriales del PDF, incluidas ambas conexiones transversales en saneamiento. Las piezas rojas New Jersey y las marcas de los paneles proceden de polígonos del mismo PDF. El zoom conserva esa geometría. El plano carece de escala y de cotas con las que verificar dimensiones físicas.
+Los ejes peatonales se han extraído de los trazos verdes vectoriales del PDF, incluidas ambas conexiones transversales en saneamiento. Las piezas rojas de barrera de hormigón y las marcas de los paneles proceden de polígonos del mismo PDF. El zoom conserva esa geometría. El plano carece de escala y de cotas con las que verificar dimensiones físicas.
 
 Los números 1 y 2 identifican los tramos en la interfaz. La descripción de cada tramo recoge únicamente la información del plano. La conexión peatonal entre Churruca y Pintor Aparicio y los sentidos de marcha siguen pendientes de confirmar.
 
 ## Balizas y paso peatonal
 
-El cerramiento modular rodea el polígono de cada tajo. Cada barra amarilla representa un módulo. La vista general destaca las esquinas y el detalle dibuja los dos extremos de cada módulo con nodos azules. Las uniones contiguas comparten un punto en el dibujo. La línea de New Jersey delimita el lado indicado en el plano sin superponer vallas modulares. La ubicación individual y la altura de los módulos son simuladas.
+El cerramiento modular rodea el polígono de cada tajo. Cada barra amarilla representa un módulo. La vista general destaca las esquinas y el detalle dibuja los dos extremos de cada módulo con nodos azules. Las uniones contiguas comparten un punto en el dibujo. La barrera de hormigón delimita el lado indicado en el plano sin superponer vallas modulares. Los bastidores, barrotes, pies y zócalos son ilustrativos. Las dimensiones del dibujo se ajustan en `perfilValla` dentro de `datos/referencias.js` cuando se disponga de las cotas. [Referencia visual de valla peatonal](https://www.b2sport.es/mobiliario-urbano/valla-patonal-n2706/)
 
 El plano sitúa dos marcas rayadas sobre Pintor Aparicio. Se reproducen en gris con un interrogante. La identificación como pasos de peatones y su habilitación durante esta fase quedan pendientes de confirmación. La ficha C75 del catálogo municipal sitúa la parroquia de San Pascual en Reyes Católicos, 36. [Catálogo municipal](https://www.alicante.es/sites/default/files/documentos/noticias/informacion-publica-del-catalogo-protecciones/patrimonio-cultural-2-birl-integralr-c40-c97.pdf) · [Plan municipal de accesibilidad](https://iaccesibles.alicante.es/)
 
-En el esquema se conserva la leyenda completa de la hoja. TP-17A y TL-2 figuran en esa leyenda. Sus ubicaciones individuales quedan pendientes de identificación.
+El detalle de cada obra incluye el itinerario en texto, un resumen de las señales y un enlace al recorte del plano. TP-17A y TL-2 figuran en la leyenda de la hoja. Sus ubicaciones individuales quedan pendientes de identificación.
 
 Los pictogramas vectoriales propios usan una retícula de 24 unidades y trazos redondeados siguiendo la [guía de diseño de Lucide](https://lucide.dev/contribute/icons/design-principles).
 
-La línea azul representa el eje del trazado documentado. El punteado se desplaza de manera ilustrativa, alternando el movimiento al llegar al final de cada ciclo. El control del mapa permite pausarlo. Si el dispositivo solicita movimiento reducido, empieza en pausa.
+La línea azul representa el eje del trazado documentado. El botón «Mover el mapa» permite desplazarlo e inclinarlo con un toque. Las flechas del teclado también lo desplazan cuando el plano tiene el foco. Los botones de zoom y giro admiten teclado y toque. En móvil se puede deslizar hacia la izquierda fuera del plano para abrir Avisos y hacia la derecha para volver al mapa.
+
+## Accesibilidad
+
+WCAG 2.2 AA es el objetivo de diseño. El visor ofrece una lista de obras y una descripción textual de cada itinerario, controles de teclado y de toque, foco visible y leyenda con formas además de color. La evaluación completa con lectores de pantalla y personas usuarias queda pendiente. [Referencia rápida del W3C](https://www.w3.org/WAI/WCAG22/quickref/) · [Alternativas textuales para mapas](https://www.w3.org/WAI/tutorials/images/complex/)
 
 ## Publicación en GitHub Pages
 

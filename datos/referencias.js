@@ -1,3 +1,12 @@
+// Proporciones ilustrativas, en unidades gráficas del plano. Sustituir al recibir cotas.
+const perfilValla = {
+  longitud: 19,
+  altura: 4.4,
+  zocalo: 0.75,
+  semianchoPie: 1.25,
+  barrotes: 8
+};
+
 // Posiciones transcritas de la hoja rectificada, en las mismas unidades que el plano.
 const referencias = {
   saneamiento: {
@@ -20,7 +29,7 @@ const referencias = {
       [[394.91,675.33],[395.56,672.1],[400.3,676.24],[399.66,679.47]],
       [[393.62,681.78],[394.27,678.55],[399.01,682.7],[398.37,685.93]]
     ],
-    jersey:[
+    barreras:[
       [[620.16,667.27],[622.55,667.16],[622.85,673.54],[620.27,673.53]],
       [[620.46,677.52],[623.04,677.52],[623.15,683.79],[620.45,683.98]]
     ],
@@ -28,7 +37,12 @@ const referencias = {
       ['Industria y Medio Ambiente',576,622],['Seguridad Social',695,765],
       ['Economía y Hacienda',561,778]
     ],
-    texto:'En Óscar Esplá aparecen tres señales de obras, tres límites de 20, una restricción de giro, una flecha de dirección obligatoria y un panel de balizamiento. En Churruca figuran obras y límite de 20. Se dibujan dos discos amarillos con bandas negras en los accesos y una barrera New Jersey en la cabecera de Churruca.'
+    recorrido:[
+      'El plano marca un paso a pie por cada lado de la zona de obra, a lo largo de Reyes Católicos entre Óscar Esplá y Churruca.',
+      'Junto a Óscar Esplá y junto a Churruca, el plano dibuja un tramo transversal que une ambos lados.',
+      'En Churruca el itinerario gira y se prolonga por Churruca a ambos lados del cruce.'
+    ],
+    texto:'En Óscar Esplá hay señales de obras, límite de 20 km/h, dirección obligatoria y restricción de giro. En Churruca aparecen señales de obras, límite de 20 km/h y dos piezas de barrera de hormigón.'
   },
   abastecimiento: {
     // El lado largo opuesto al itinerario ya está delimitado por la New Jersey documentada.
@@ -45,7 +59,7 @@ const referencias = {
       [[950.45,677.88],[953.26,676.21],[958.81,679.02],[956.19,680.81]],
       [[956.19,680.81],[958.81,679.02],[959.22,685.22],[956.29,687.08]]
     ],
-    jersey:[
+    barreras:[
       [[943.62,678.94],[944.94,681.03],[940.46,683.76],[939.24,681.48]],
       [[951.44,674.09],[952.77,676.17],[948.28,678.91],[946.96,676.81]],
       [[952.05,673.93],[961.39,673.87],[961.39,676.44],[952.05,676.51]],
@@ -74,6 +88,10 @@ const referencias = {
     ],
     marcas:[[922,633],[923,717]],
     puntos:[['San Pascual · Capuchinos',853,614],['Vado particular',1344,654],['Garaje Cartago',1360,710]],
-    texto:'En Pintor Aparicio figuran una señal de obras, límite de 20 y un panel de balizamiento. El plano dibuja tres discos amarillos con bandas negras en los accesos y barreras New Jersey junto al tajo. La parroquia de San Pascual está en Reyes Católicos, 36. Hacia Portugal se rotulan un vado particular y el garaje Cartago.'
+    recorrido:[
+      'Entre Pintor Aparicio y Portugal, el paso a pie discurre por un lado de la obra, junto a la acera.',
+      'Al llegar a Portugal, el itinerario gira hacia esa calle. El plano dibuja también un ramal hacia el otro lado de Reyes Católicos cerca de ese cruce.'
+    ],
+    texto:'En Pintor Aparicio aparecen señales de obras y límite de 20 km/h. El lado de la obra opuesto al itinerario tiene barreras de hormigón. La parroquia de San Pascual está en Reyes Católicos, 36, cerca de Pintor Aparicio. Hacia Portugal, el plano señala un acceso de vehículos y el garaje Cartago.'
   }
 };

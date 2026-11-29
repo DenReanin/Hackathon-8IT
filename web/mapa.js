@@ -6,22 +6,10 @@ const pointers = new Map();
 let width, height, scale, selected = null, pins = [], gesture, dragged = false;
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 
-const flow = document.querySelector('.flow');
-const motion = document.querySelector('#motion');
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-function setMotion(playing) {
-  flow.classList.toggle('paused', !playing);
-  motion.textContent = playing ? 'Pausar trazado' : 'Animar trazado';
-}
-setMotion(!reducedMotion.matches);
-motion.onclick = () => setMotion(flow.classList.contains('paused'));
-reducedMotion.addEventListener('change', e => setMotion(!e.matches));
-
-const flowLines = plano.tramos.map(tramo => tramo.lineas.map(() => {
-  const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-  flow.append(line);
-  return line;
-}));
+const heading = document.querySelector('h1');
+const jumpButton = document.querySelector('#saltar-mapa');
+const mapOptions = document.querySelector('.map-options');
+const panSteps = {ArrowLeft:[45,0], ArrowUp:[0,45], ArrowDown:[0,-45], ArrowRight:[-45,0]};
 
 function project([x,y], z=0) {
   const dx=x-camera.x, dy=y-camera.y, c=Math.cos(camera.angle), s=Math.sin(camera.angle);
@@ -51,7 +39,7 @@ function anguloInicial() {
 }
 
 function escalaBase() {
-  if (selected === null) return width<600 ? Math.min(width/550,height/940) : Math.min(width/1060,height/435);
+  if (selected === null) return width<600 ? Math.min(width/465,height/830) : Math.min(width/1060,height/435);
   const ref = referencias[plano.tramos[selected].id];
   const [w,h] = ref.extension;
   const angulo = anguloInicial(), c = Math.abs(Math.cos(angulo)), s = Math.abs(Math.sin(angulo));
@@ -76,12 +64,9 @@ function draw() {
   pins=[];
   const used=[];
   plano.tramos.forEach((t,i)=>{
-    if(selected !== null && selected !== i){
-      flowLines[i].forEach(line=>line.style.visibility='hidden');
-      return;
-    }
+    if (selected !== null && selected !== i) return;
     const area=t.zona.map(p=>project(p));
-    shape(area,'#f4d5c4','#b87f61',0.95);
+    shape(area,'#f6dfd2','#8c573c',1.1);
     ctx.save();ctx.clip();
     const x=area.map(p=>p[0]),y=area.map(p=>p[1]),top=Math.max(0,Math.min(...y)),bottom=Math.min(height,Math.max(...y));
     const paso=clamp(scale*3,7,40);
@@ -89,7 +74,7 @@ function draw() {
     const right=Math.min(width,Math.max(...x));
     const offset=(area[0][0]+area[0][1]-bottom)%paso;
     for(let a=Math.floor(left/paso)*paso+offset;a<right+paso;a+=paso){
-      shape([[a,bottom],[a+bottom-top,top]],null,'#d6a184',0.85,false);
+      shape([[a,bottom],[a+bottom-top,top]],null,'#a66b4d',0.85,false);
     }
     ctx.restore();
 
@@ -97,15 +82,10 @@ function draw() {
     const paths = t.lineas.map(line => line.map(p => project(p)));
     // Paint all outlines first so junctions read as one pedestrian corridor.
     paths.forEach(path => shape(path, null, '#fff', band + 1.4, false));
-    paths.forEach((path, j) => {
-      shape(path, null, '#2377aa', band, false);
-      const line = flowLines[i][j];
-      line.setAttribute('points', path.map(point => point.join(',')).join(' '));
-      line.style.visibility = 'visible';
-    });
+    paths.forEach(path => shape(path, null, '#176394', band, false));
     const ref=referencias[t.id];
     dibujarCerramiento(vallas[i],selected !== null);
-    ref.jersey.forEach(dibujarJersey);
+    ref.barreras.forEach(dibujarBarrera);
     if(selected !== null){
       dibujarReferencias(ref,used);
       return;
@@ -153,15 +133,11 @@ function resize() {
   canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
   ctx.setTransform(ratio,0,0,ratio,0,0); draw();
 }
-const descriptions=[
-  'El itinerario discurre por ambos lados de la obra y enlaza sus dos cabeceras.',
-  'El itinerario pasa junto a la obra entre Pintor Aparicio y Portugal. En el extremo de Portugal aparece un ramal transversal.'
-];
 const segments=document.querySelector('.segments');
 plano.tramos.forEach((t,i)=>{
   const link=document.createElement('a');
   link.href='#obra/'+t.id;
-  link.innerHTML='<b>'+(i+1)+'</b><span>'+t.nombre+'<small>'+t.red+'</small></span><i aria-hidden="true">→</i>';
+  link.innerHTML='<b aria-hidden="true">'+(i+1)+'</b><span>'+t.nombre+'<small>'+t.red+'</small></span><i aria-hidden="true">→</i>';
   segments.append(link);
 });
 
@@ -175,25 +151,29 @@ function reset(){
 }
 
 function openAddress(){
-  const hash=window.location.hash;
-  // La portada de demostración abre el primer cartel. Un enlace desconocido abre el índice.
-  const index=hash ? plano.tramos.findIndex(t=>hash==='#obra/'+t.id) : 0;
-  selected=index<0 ? null : index;
-  const t=plano.tramos[selected];
-  const general=selected===null;
-  segments.hidden=!general;
-  document.querySelector('#detalle').hidden=general;
-  document.querySelector('#nota-cruce').hidden=!t || !referencias[t.id].marcas;
-  document.querySelector('#documentacion').open=false;
-  if(t){
-    const ref=referencias[t.id];
-    document.querySelector('#resumen-tramo').textContent=descriptions[selected];
-    document.querySelector('#referencias-tramo').textContent=ref.texto;
-    const url='recursos/plano-'+t.id+'.webp';
-    const img=document.querySelector('#recorte');
-    img.src=url;img.alt='Extracto de '+t.red+' entre '+t.nombre+'. '+ref.texto;
-    document.querySelector('#abrir-recorte').href=url;
+  const index = plano.tramos.findIndex(t => location.hash === '#obra/' + t.id);
+  selected = index < 0 ? null : index;
+  const t = plano.tramos[selected];
+  document.querySelector('#obras').hidden = Boolean(t);
+  document.querySelector('#detalle').hidden = !t;
+  mapOptions.open = false;
+  document.querySelector('#documentacion').open = false;
+
+  if (t) {
+    const ref = referencias[t.id];
+    const pasos = ref.recorrido.map(texto => {
+      const paso = document.createElement('li');
+      paso.textContent = texto;
+      return paso;
+    });
+    document.querySelector('#resumen-tramo').replaceChildren(...pasos);
+    document.querySelector('#nota-cruce').hidden = !ref.marcas;
+    document.querySelector('#referencias-tramo').textContent = ref.texto;
+    document.querySelector('#abrir-recorte').href = 'recursos/plano-' + t.id + '.webp';
   }
+
+  jumpButton.textContent = t ? 'Leer el itinerario' : 'Ir a la lista de obras';
+  canvas.setAttribute('aria-label', t ? 'Plano de ' + t.nombre : 'Plano general de Reyes Católicos');
   showView('mapa');
   reset();
 }
@@ -222,7 +202,22 @@ document.querySelector('#zoomIn').onclick=()=>zoom(1.3);
 document.querySelector('#zoomOut').onclick=()=>zoom(1/1.3);
 document.querySelector('#rotate').onclick=()=>turn(Math.PI/12);
 document.querySelector('#reset').onclick=reset;
-canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),point(e));};
+document.querySelector('#inclinar').onclick = () => {
+  const siguiente = camera.pitch < 0.2 ? inclinacionInicial : camera.pitch < 0.75 ? 0.95 : 0;
+  turn(0, siguiente - camera.pitch);
+};
+function panStep(key) {
+  pan(...panSteps[key]);
+  draw();
+}
+document.querySelectorAll('[data-pan]').forEach(boton => {
+  boton.onclick = () => panStep(boton.dataset.pan);
+});
+canvas.onwheel = e => {
+  if (e.ctrlKey || e.metaKey) return;
+  e.preventDefault();
+  zoom(Math.exp(-e.deltaY * 0.0015), point(e));
+};
 canvas.oncontextmenu=e=>e.preventDefault();
 const point=e=>{const r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
 function pair(){
@@ -261,14 +256,14 @@ canvas.onpointerup=e=>{
 };
 canvas.onpointercancel=e=>{dragged=true;pointers.delete(e.pointerId);};
 canvas.onkeydown=e=>{
-  const steps={ArrowUp:[0,35],ArrowDown:[0,-35],ArrowLeft:[35,0],ArrowRight:[-35,0]};
-  if(steps[e.key]){e.preventDefault();pan(...steps[e.key]);draw();}
+  if (Object.hasOwn(panSteps, e.key)) { e.preventDefault(); panStep(e.key); }
   if(e.key==='+'||e.key==='=')zoom(1.2);
   if(e.key==='-')zoom(1/1.2);
   if(e.key==='Home'){e.preventDefault();reset();}
 };
 function showView(id){
   document.querySelector('#mapa').hidden=id!=='mapa';
+  jumpButton.hidden=id!=='mapa';
   document.querySelector('#avisos').hidden=id!=='avisos';
   document.querySelector('#general').hidden=id!=='mapa'||selected===null;
   document.querySelectorAll('[data-view]').forEach(btn=>{
@@ -277,13 +272,53 @@ function showView(id){
   });
   const t=plano.tramos[selected];
   const titulo=id==='avisos'?'Avisos de obra':(t?.nombre || 'Mapa general');
-  document.querySelector('h1').textContent=titulo;
+  heading.textContent=titulo;
   document.title=titulo+' · Paso peatonal';
-  document.querySelector('.meta').textContent='Reyes Católicos · Fase 6';
   if(id==='mapa')resize();
 }
-document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>showView(b.dataset.view));
-document.querySelector('#volver').onclick=()=>{showView('mapa');canvas.focus();};
-window.addEventListener('hashchange',()=>{openAddress();document.querySelector('h1').focus({preventScroll:true});document.querySelector('main').scrollTop=0;window.scrollTo(0,0);});
+function focusHeading() {
+  heading.focus({preventScroll:true});
+  document.querySelector('main').scrollTop = 0;
+  window.scrollTo(0, 0);
+}
+function activateView(id) {
+  showView(id);
+  focusHeading();
+}
+document.querySelectorAll('[data-view]').forEach(boton => {
+  boton.onclick = () => activateView(boton.dataset.view);
+});
+document.querySelector('#volver').onclick = () => activateView('mapa');
+jumpButton.onclick = () => {
+  document.querySelector(selected === null ? '#titulo-obras' : '#titulo-itinerario').focus();
+};
+
+// El lienzo conserva sus gestos para explorar el plano. Fuera de él, un gesto
+// horizontal puede cambiar de vista. Los botones ofrecen la misma navegación.
+let inicioDeslizamiento = null;
+for (const zona of document.querySelectorAll('main, .mast')) {
+  zona.addEventListener('touchstart', evento => {
+    inicioDeslizamiento = null;
+    if (evento.touches.length !== 1 || evento.target.closest('.stage, a, button, summary')) return;
+    const toque = evento.touches[0];
+    if (toque.clientX < 24 || toque.clientX > window.innerWidth - 24) return;
+    inicioDeslizamiento = toque;
+  }, {passive:true});
+  zona.addEventListener('touchcancel', () => { inicioDeslizamiento = null; }, {passive:true});
+  zona.addEventListener('touchend', evento => {
+    const inicio = inicioDeslizamiento;
+    inicioDeslizamiento = null;
+    const fin = evento.changedTouches[0];
+    if (!inicio || evento.touches.length || fin.identifier !== inicio.identifier) return;
+    const dx = fin.clientX - inicio.clientX;
+    const dy = fin.clientY - inicio.clientY;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < 1.6 * Math.abs(dy)) return;
+    const actual = document.querySelector('[data-view][aria-current]').dataset.view;
+    if (dx < 0 && actual === 'mapa') activateView('avisos');
+    if (dx > 0 && actual === 'avisos') activateView('mapa');
+  }, {passive:true});
+}
+
+window.addEventListener('hashchange', () => { openAddress(); focusHeading(); });
 openAddress();
 new ResizeObserver(resize).observe(canvas);
