@@ -1,9 +1,12 @@
 const escucharMapa = document.querySelector('.audio-mapa button');
-const textoGrande = document.querySelectorAll('[data-texto-grande]');
+const selectoresTexto = document.querySelectorAll('[data-tamano-texto]');
+const resumenGeneral = document.querySelector('#explicacion-obras').textContent;
+const sintesis = window.speechSynthesis;
+const vocesFallidas = new Set();
 let lecturaActiva = null;
 
-document.querySelector('#estado-general').textContent =
-  document.querySelector('#explicacion-obras').textContent;
+document.querySelector('#estado-general').textContent = resumenGeneral;
+sintesis?.getVoices();
 
 function actualizarLectura(tramo) {
   escucharMapa.dataset.audio = tramo?.id ?? 'mapa';
@@ -12,10 +15,77 @@ function actualizarLectura(tramo) {
 
 function detenerAudio() {
   if (!lecturaActiva) return;
-  const {audio, boton} = lecturaActiva;
+  const {boton, cancelar} = lecturaActiva;
   lecturaActiva = null;
-  audio.pause();
+  cancelar?.();
   boton.textContent = 'Escuchar estado';
+}
+
+function vozEnEspanol() {
+  if (!sintesis || typeof SpeechSynthesisUtterance !== 'function') return;
+  const voces = sintesis.getVoices().filter(voz =>
+    /^es($|[-_])/i.test(voz.lang) && !vocesFallidas.has(voz.voiceURI) &&
+    !/espeak|speechd|festival|flite/i.test(voz.voiceURI + ' ' + voz.name)
+  );
+  const espana = voz => /^es[-_]es$/i.test(voz.lang);
+  const mejorada = voz => /natural|neural|mejorada|enhanced|premium/i.test(voz.name);
+  return voces.find(voz => espana(voz) && mejorada(voz)) ??
+    voces.find(mejorada) ?? voces.find(espana) ?? voces[0];
+}
+
+function leerEstado(boton, estado) {
+  const clave = boton.dataset.audio === 'avisos' ? 'mapa' : boton.dataset.audio;
+  const activa = {boton};
+  lecturaActiva = activa;
+  boton.textContent = 'Detener audio';
+  let usandoGrabacion = false;
+
+  const terminar = () => {
+    if (lecturaActiva === activa) detenerAudio();
+  };
+  const avisarError = () => {
+    if (lecturaActiva !== activa) return;
+    detenerAudio();
+    estado.textContent = boton === escucharMapa
+      ? 'El audio no se pudo reproducir. Consulta el estado en «Ver obras» o «Leer itinerario».'
+      : 'El audio no se pudo reproducir. Consulta «Qué está pasando».';
+  };
+  const usarGrabacion = () => {
+    if (lecturaActiva !== activa || usandoGrabacion) return;
+    usandoGrabacion = true;
+    const audio = new Audio('recursos/estado-' + clave + '.mp3?v=2');
+    activa.cancelar = () => audio.pause();
+    audio.onended = terminar;
+    audio.onerror = avisarError;
+    audio.play().catch(avisarError);
+  };
+
+  const voz = vozEnEspanol();
+  if (!voz) {
+    usarGrabacion();
+    return;
+  }
+  const locucion = new SpeechSynthesisUtterance(referencias[clave]?.estado ?? resumenGeneral);
+  locucion.voice = voz;
+  locucion.lang = voz.lang;
+  locucion.rate = 0.94;
+  locucion.onend = terminar;
+  const alFallarVoz = () => {
+    if (lecturaActiva !== activa) return;
+    vocesFallidas.add(voz.voiceURI);
+    usarGrabacion();
+  };
+  locucion.onerror = alFallarVoz;
+  activa.cancelar = () => {
+    locucion.onend = null;
+    locucion.onerror = null;
+    sintesis.cancel();
+  };
+  try {
+    sintesis.speak(locucion);
+  } catch {
+    alFallarVoz();
+  }
 }
 
 for (const boton of document.querySelectorAll('[data-audio]')) {
@@ -24,45 +94,29 @@ for (const boton of document.querySelectorAll('[data-audio]')) {
     detenerAudio();
     const estado = boton.closest('article, .audio-mapa').querySelector('.audio-estado');
     estado.textContent = '';
-    if (eraElMismo) return;
-
-    // Los MP3 narran el texto de #explicacion-obras o el estado del tramo.
-    const clave = boton.dataset.audio === 'avisos' ? 'mapa' : boton.dataset.audio;
-    const audio = new Audio('recursos/estado-' + clave + '.mp3');
-    lecturaActiva = {audio, boton};
-    boton.textContent = 'Detener audio';
-    audio.onended = () => {
-      if (lecturaActiva?.audio === audio) detenerAudio();
-    };
-    const mostrarError = () => {
-      if (lecturaActiva?.audio !== audio) return;
-      detenerAudio();
-      estado.textContent = boton === escucharMapa
-        ? 'El audio no se pudo reproducir. Consulta el estado en «Ver obras» o «Leer itinerario».'
-        : 'El audio no se pudo reproducir. Consulta «Qué está pasando».';
-    };
-    audio.onerror = mostrarError;
-    audio.play().catch(mostrarError);
+    if (!eraElMismo) leerEstado(boton, estado);
   };
 }
 
-function ajustarTextoGrande(grande) {
-  document.documentElement.dataset.lecturaGrande = String(grande);
-  for (const boton of textoGrande) boton.setAttribute('aria-pressed', String(grande));
+function ajustarTamanoTexto(valor) {
+  const nivel = ['1', '2', '3'].includes(valor) ? valor : '1';
+  document.documentElement.dataset.tamanoTexto = nivel;
+  for (const selector of selectoresTexto) selector.value = nivel;
 }
 
 try {
-  ajustarTextoGrande(localStorage.getItem('texto-grande') === 'true');
+  const preferido = localStorage.getItem('tamano-texto');
+  const anterior = localStorage.getItem('texto-grande') === 'true' ? '2' : '1';
+  ajustarTamanoTexto(preferido ?? anterior);
 } catch {
-  ajustarTextoGrande(false);
+  ajustarTamanoTexto('1');
 }
 
-for (const boton of textoGrande) {
-  boton.onclick = () => {
-    const grande = boton.getAttribute('aria-pressed') !== 'true';
-    ajustarTextoGrande(grande);
+for (const selector of selectoresTexto) {
+  selector.onchange = () => {
+    ajustarTamanoTexto(selector.value);
     try {
-      localStorage.setItem('texto-grande', String(grande));
+      localStorage.setItem('tamano-texto', selector.value);
     } catch {
       // El tamaño sigue aplicado durante esta visita.
     }

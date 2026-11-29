@@ -442,21 +442,43 @@ canvas:active { cursor: grabbing; }
   margin-bottom: 12px;
 }
 
-.aviso [data-audio], .aviso [data-texto-grande] {
+.aviso [data-audio] {
   border-color: var(--control-border);
   background: #fff;
   color: var(--blue);
 }
 
-.aviso [data-texto-grande][aria-pressed="true"] {
-  background: var(--blue-light);
-  border-color: var(--blue);
-  text-decoration: underline;
+.selector-texto, .cabecera-comunicaciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
 }
 
+.selector-texto { width: fit-content; max-width: 100%; font-size: .875rem; font-weight: 650; }
+
+.selector-texto select {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 4px 7px;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.cabecera-comunicaciones { justify-content: space-between; }
+.cabecera-comunicaciones h2 { margin: 0; }
+
 .aviso .audio-estado:not(:empty) { margin-bottom: 12px; }
-[data-lectura-grande="true"] .contenido-lectura { font-size: 1.25em; }
-[data-lectura-grande="true"] .contenido-lectura h2 { font-size: 1.2em; }
+[data-tamano-texto="2"] .contenido-lectura { font-size: 1.25em; }
+[data-tamano-texto="3"] .contenido-lectura { font-size: 1.5em; }
+
+[data-tamano-texto="2"] .contenido-lectura h2,
+[data-tamano-texto="3"] .contenido-lectura h2 {
+  font-size: 1.2em;
+}
 
 .contactos-whatsapp { margin: 16px 0 0; }
 .contactos-whatsapp dt { border-top: 1px solid var(--border); padding-top: 10px; font-weight: 650; }

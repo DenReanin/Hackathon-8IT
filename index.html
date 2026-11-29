@@ -114,7 +114,13 @@
         </details>
         <div class="controles-lectura" role="group" aria-label="Opciones de lectura">
           <button type="button" data-audio="avisos">Escuchar estado</button>
-          <button type="button" data-texto-grande aria-pressed="false">Texto grande</button>
+          <label class="selector-texto">Texto
+            <select data-tamano-texto aria-label="Tamaño del texto">
+              <option value="1">Normal</option>
+              <option value="2">Grande</option>
+              <option value="3">Muy grande</option>
+            </select>
+          </label>
         </div>
         <p class="audio-estado" role="status"></p>
         <button id="volver" type="button">Ver en el mapa</button>
@@ -122,10 +128,18 @@
     </section>
     <section id="vista-comunicaciones" hidden>
       <article class="aviso contenido-lectura" aria-labelledby="titulo-whatsapp">
-        <h2 id="titulo-whatsapp">WhatsApp</h2>
+        <div class="cabecera-comunicaciones">
+          <h2 id="titulo-whatsapp">WhatsApp</h2>
+          <label class="selector-texto">Texto
+            <select data-tamano-texto aria-label="Tamaño del texto">
+              <option value="1">Normal</option>
+              <option value="2">Grande</option>
+              <option value="3">Muy grande</option>
+            </select>
+          </label>
+        </div>
         <a class="comunidad-whatsapp" data-whatsapp="comunidad" hidden>Unirme a la comunidad de WhatsApp</a>
         <p>Los chats permiten escribir al equipo. Los canales sirven para seguir los avisos.</p>
-        <button type="button" data-texto-grande aria-pressed="false">Texto grande</button>
         <p id="estado-whatsapp">Los enlaces se añadirán cuando estén confirmados.</p>
         <dl class="contactos-whatsapp">
           <dt>Chat de incidencias</dt>
