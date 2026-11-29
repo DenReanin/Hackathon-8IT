@@ -1,6 +1,7 @@
 const escucharMapa = document.querySelector('.audio-mapa button');
 const botonesTamano = document.querySelectorAll('button[data-tamano-texto]');
 const estadoTamano = document.querySelector('#estado-tamano-texto');
+const estadosAudio = document.querySelectorAll('.audio-estado');
 const nombresTamano = ['normal', 'grande', 'muy grande'];
 const resumenGeneral = document.querySelector('#explicacion-obras').textContent;
 const sintesis = window.speechSynthesis;
@@ -23,6 +24,11 @@ function detenerAudio() {
   boton.textContent = 'Escuchar estado';
 }
 
+function reiniciarLectura() {
+  detenerAudio();
+  for (const estado of estadosAudio) estado.textContent = '';
+}
+
 function vozEnEspanol() {
   if (!sintesis || typeof SpeechSynthesisUtterance !== 'function') return;
   const voces = sintesis.getVoices().filter(voz =>
@@ -40,7 +46,6 @@ function leerEstado(boton, estado) {
   const activa = {boton};
   lecturaActiva = activa;
   boton.textContent = 'Detener audio';
-  let usandoGrabacion = false;
 
   const terminar = () => {
     if (lecturaActiva === activa) detenerAudio();
@@ -48,13 +53,14 @@ function leerEstado(boton, estado) {
   const avisarError = () => {
     if (lecturaActiva !== activa) return;
     detenerAudio();
-    estado.textContent = boton === escucharMapa
-      ? 'El audio no se pudo reproducir. Consulta el estado en «Ver obras» o «Leer itinerario».'
-      : 'El audio no se pudo reproducir. Consulta «Qué está pasando».';
+    let alternativa = 'Leer itinerario';
+    if (boton.dataset.audio === 'mapa') alternativa = 'Ver obras';
+    if (boton.dataset.audio === 'avisos') alternativa = 'Qué está pasando';
+    estado.textContent = `El audio no se pudo reproducir. Consulta «${alternativa}».`;
   };
   const usarGrabacion = () => {
-    if (lecturaActiva !== activa || usandoGrabacion) return;
-    usandoGrabacion = true;
+    if (lecturaActiva !== activa) return;
+    activa.cancelar?.();
     const audio = new Audio('recursos/estado-' + clave + '.mp3?v=2');
     activa.cancelar = () => audio.pause();
     audio.onended = terminar;
@@ -77,8 +83,12 @@ function leerEstado(boton, estado) {
     vocesFallidas.add(voz.voiceURI);
     usarGrabacion();
   };
+  const esperaVoz = setTimeout(alFallarVoz, 2500);
+  locucion.onstart = () => clearTimeout(esperaVoz);
   locucion.onerror = alFallarVoz;
   activa.cancelar = () => {
+    clearTimeout(esperaVoz);
+    locucion.onstart = null;
     locucion.onend = null;
     locucion.onerror = null;
     sintesis.cancel();

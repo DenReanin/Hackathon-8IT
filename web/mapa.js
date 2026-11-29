@@ -306,7 +306,7 @@ function updateWork(t) {
   actualizarLectura(t);
 }
 function openAddress() {
-  detenerAudio();
+  reiniciarLectura();
   pointers.clear();
   gestoDoble = null;
   const ruta = location.hash.match(/^#(obra|avisos|comunicaciones)(?:\/([a-z-]+))?$/);

@@ -82,6 +82,7 @@ h1 {
   font-size: clamp(1.75rem, 3.4vw, 2.875rem);
   letter-spacing: -.045em;
   line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
 h2 { margin: 0 0 10px; font-size: 1.25rem; }
@@ -151,6 +152,7 @@ main[data-view="mapa"] h1 { font-size: clamp(1.25rem, 2.5vw, 1.75rem); }
   color: #182125;
   background: #fff;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 #panel-mapa::backdrop { background: #1b263366; }

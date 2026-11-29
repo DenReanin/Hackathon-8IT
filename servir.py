@@ -87,7 +87,11 @@ class ArchivosPublicos(SimpleHTTPRequestHandler):
         if not 0 < longitud <= 6 * 1024 * 1024:
             self.send_error(413, "Imagen vacía o demasiado grande.")
             return
-        with self.servir_pdf(solicitud, self.rfile.read(longitud)) as respuesta:
+        imagen = self.rfile.read(longitud)
+        if len(imagen) != longitud:
+            self.send_error(400, "Imagen incompleta.")
+            return
+        with self.servir_pdf(solicitud, imagen) as respuesta:
             self.copyfile(respuesta, self.wfile)
 
     def servir_pdf(self, solicitud, imagen_aqr=None):
