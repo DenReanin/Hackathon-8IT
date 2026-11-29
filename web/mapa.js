@@ -56,6 +56,7 @@ document.querySelectorAll('[data-panel]').forEach(boton => {
       document.getElementById(id).hidden = id !== destino;
     }
     tituloPanel.textContent = contenidoPanel[destino];
+    panel.dataset.panel = destino;
     panel.showModal();
     tituloPanel.focus();
   };
