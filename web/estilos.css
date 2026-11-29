@@ -25,7 +25,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 button, summary { min-height: 44px; }
 small { color: #505d64; }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
-canvas:focus { outline: 3px solid var(--blue); outline-offset: -4px; }
+canvas:focus-visible { outline-offset: -4px; }
 
 .solo-lector {
   position: absolute;
