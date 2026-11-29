@@ -18,14 +18,13 @@
       <img src="recursos/icono.svg" width="30" height="30" alt="">
       Paso peatonal
     </div>
-    <span>Prototipo para Aguas de Alicante</span>
+    <span>Reto de Aguas de Alicante</span>
   </header>
 
   <main>
-    <a href="#mapa" id="general" class="volver" hidden><span aria-hidden="true">←</span> Volver al mapa general</a>
     <div class="heading">
       <h1 tabindex="-1">Mapa general</h1>
-      <button type="button" id="saltar-mapa" hidden>Ir a la lista de obras</button>
+      <a href="#mapa" id="general" class="volver" hidden><span aria-hidden="true">←</span> Volver al mapa general</a>
     </div>
     <noscript><p>Activa JavaScript para consultar el mapa interactivo.</p></noscript>
 
@@ -57,18 +56,22 @@
         </details>
       </div>
 
-      <ul class="legend" aria-label="Leyenda del mapa">
-        <li><i class="line" aria-hidden="true"></i>Itinerario</li>
-        <li><i class="hatch" aria-hidden="true"></i>Zona de obra</li>
-        <li><i class="fence-key" aria-hidden="true"></i>Valla</li>
-        <li><i class="barrera-key" aria-hidden="true"></i>Barrera de hormigón</li>
-      </ul>
-      <section id="obras" aria-labelledby="titulo-obras" hidden>
-        <h2 id="titulo-obras" tabindex="-1">Obras en Reyes Católicos</h2>
+      <div class="map-actions" role="group" aria-label="Información del mapa">
+        <button type="button" data-panel="obras" aria-haspopup="dialog" aria-controls="panel-mapa">Ver obras</button>
+        <button type="button" data-panel="detalle" aria-haspopup="dialog" aria-controls="panel-mapa" hidden>Leer itinerario</button>
+        <button type="button" data-panel="accesibilidad" aria-haspopup="dialog" aria-controls="panel-mapa">Accesibilidad</button>
+      </div>
+    </section>
+
+    <dialog id="panel-mapa" aria-labelledby="titulo-panel">
+      <div class="panel-heading">
+        <h2 id="titulo-panel" tabindex="-1"></h2>
+        <form method="dialog"><button type="submit">Cerrar</button></form>
+      </div>
+      <section id="obras" hidden>
         <div class="segments"></div>
       </section>
-      <section id="detalle" aria-labelledby="titulo-itinerario" hidden>
-        <h2 id="titulo-itinerario" tabindex="-1">Itinerario a pie</h2>
+      <section id="detalle" hidden>
         <ol id="resumen-tramo"></ol>
         <p id="nota-cruce" hidden>El plano muestra dos marcas rayadas en Pintor Aparicio. Está pendiente de confirmar si se pueden usar como pasos de peatones durante la obra.</p>
         <details id="documentacion">
@@ -78,7 +81,17 @@
         </details>
         <p class="map-note">Los puntos azules marcan los extremos de cada módulo de valla.</p>
       </section>
-    </section>
+      <section id="accesibilidad" hidden>
+        <label class="contraste-control"><input type="checkbox" id="alto-contraste"> Alto contraste</label>
+        <p>Puedes consultar las obras y leer sus itinerarios en texto. Usa los controles del mapa con un toque o con el teclado.</p>
+        <ul class="legend" aria-label="Leyenda del mapa">
+          <li><i class="line" aria-hidden="true"></i>Itinerario</li>
+          <li><i class="hatch" aria-hidden="true"></i>Zona de obra</li>
+          <li><i class="fence-key" aria-hidden="true"></i>Valla</li>
+          <li><i class="barrera-key" aria-hidden="true"></i>Barrera de hormigón</li>
+        </ul>
+      </section>
+    </dialog>
 
     <section id="vista-avisos" hidden>
       <article>
@@ -86,6 +99,12 @@
         <h2>Dos zonas de obra en Reyes Católicos</h2>
         <p>El plano recoge trabajos de saneamiento entre Óscar Esplá y Churruca y de abastecimiento entre Pintor Aparicio y Portugal.</p>
         <button id="volver" type="button">Ver en el mapa</button>
+      </article>
+    </section>
+    <section id="vista-comunicaciones" hidden>
+      <article>
+        <h2>WhatsApp</h2>
+        <p>El enlace de WhatsApp estará disponible aquí cuando se confirme.</p>
       </article>
     </section>
   </main>
@@ -98,6 +117,10 @@
     <button data-view="avisos" type="button">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16c2-2 2-4 2-7a5 5 0 0 1 10 0c0 3 0 5 2 7v1H5zm5 4c1 1 3 1 4 0"/></svg>
       Avisos
+    </button>
+    <button data-view="comunicaciones" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H9l-5 4zM8 8h8M8 12h5"/></svg>
+      Comunicaciones
     </button>
   </nav>
 </body>

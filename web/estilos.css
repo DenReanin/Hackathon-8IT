@@ -86,7 +86,7 @@ h1 {
 
 h2 { margin: 0 0 10px; font-size: 1.25rem; }
 
-.volver, #saltar-mapa {
+.volver {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -95,7 +95,6 @@ h2 { margin: 0 0 10px; font-size: 1.25rem; }
 }
 
 .volver {
-  margin-bottom: 12px;
   padding: 0 12px;
   border: 1px solid var(--control-border);
   border-radius: 10px;
@@ -104,14 +103,80 @@ h2 { margin: 0 0 10px; font-size: 1.25rem; }
 }
 
 .volver:hover { text-decoration: underline; }
-#saltar-mapa {
-  padding: 0;
-  border: 0;
-  background: transparent;
+main[data-view="mapa"] {
+  max-width: none;
+  display: grid;
+  grid-template-rows: auto minmax(250px, 1fr);
+  padding: 6px clamp(8px, 2vw, 32px) 0;
+}
+
+main[data-view="mapa"] .heading { margin-bottom: 6px; }
+main[data-view="mapa"] h1 { font-size: clamp(1.25rem, 2.5vw, 1.75rem); }
+
+#vista-mapa {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+
+.map-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  padding-block: 4px;
+}
+
+.map-actions button, .panel-heading button {
+  padding: 6px 10px;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  background: white;
   color: var(--blue);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-align: start;
+  font-weight: 600;
+}
+
+#panel-mapa {
+  width: min(34rem, calc(100% - 20px));
+  max-height: 85dvh;
+  margin: auto;
+  padding: 16px;
+  border: 1px solid var(--control-border);
+  border-radius: 16px;
+  color: #182125;
+  background: #fff;
+  line-height: 1.5;
+}
+
+#panel-mapa::backdrop { background: #1b263366; }
+
+.panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.panel-heading h2 { margin: 0; }
+
+.contraste-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.contraste-control input { width: 22px; height: 22px; accent-color: var(--blue); }
+
+:root[data-contraste="alto"] {
+  color: #111;
+  background: #fff;
+  --blue: #00295b;
+  --blue-light: #dceafb;
+  --border: #4e4e4e;
+  --control-border: #353535;
 }
 
 .stage {
@@ -122,6 +187,8 @@ h2 { margin: 0 0 10px; font-size: 1.25rem; }
   border: 1px solid var(--border);
   border-radius: 16px;
 }
+
+[data-view="mapa"] .stage { height: auto; }
 
 canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 canvas:active { cursor: grabbing; }
@@ -225,6 +292,12 @@ canvas:active { cursor: grabbing; }
 .fence-key::after { right: 0; }
 .barrera-key { width: 22px; height: 4px; background: repeating-linear-gradient(90deg, #a1493e 0 9px, transparent 9px 13px); }
 
+[data-contraste="alto"] .line { border-color: #002845; }
+[data-contraste="alto"] .hatch {
+  border-color: #602600;
+  background: repeating-linear-gradient(135deg, #fff5cb 0 3px, #602600 3px 5px);
+}
+
 .segments { display: flex; gap: 10px; }
 
 .segments a {
@@ -243,6 +316,7 @@ canvas:active { cursor: grabbing; }
 }
 
 .segments a:hover span { text-decoration: underline; }
+.segments a[aria-current] { border-color: var(--blue); background: var(--blue-light); }
 .segments small { display: block; margin-top: 2px; font-weight: 400; }
 .segments b { display: grid; place-items: center; min-width: 26px; height: 26px; border-radius: 50%; background: var(--blue-light); color: var(--blue); }
 .segments i { margin-left: auto; color: var(--blue); font-style: normal; }
@@ -296,11 +370,21 @@ nav [aria-current] { background: var(--blue-light); color: var(--blue); font-wei
   .brand img { width: 26px; }
   main { padding: 12px 12px 20px; }
   .heading { display: block; margin-bottom: 4px; }
-  .stage { height: clamp(250px, 42svh, 440px); border-radius: 14px; }
+  .stage { height: clamp(250px, 42svh, 440px); border-radius: 12px; }
+  .mast > span, .map-actions button, .volver { font-size: .8125rem; }
+  .mast { flex-wrap: nowrap; gap: 8px; padding: 7px 10px; }
+  .mast > span { text-align: end; }
+  .volver { padding-inline: 8px; }
+  .map-actions button { padding-inline: 7px; }
+  #panel-mapa { margin-block: auto 10px; }
+  nav { gap: 2px; }
+  nav button { flex-direction: column; gap: 2px; padding: 4px 10px; font-size: .8125rem; }
+  nav svg { width: 17px; }
   .segments { flex-direction: column; gap: 8px; }
 }
 
 @media (max-height: 440px) {
   body { height: auto; min-height: 100svh; grid-template-rows: auto 1fr auto; }
   main { overflow: visible; }
+  main[data-view="mapa"] { min-height: 72svh; }
 }

@@ -7,10 +7,59 @@ let width, height, scale, selected = null, pins = [], gesture, dragged = false;
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 
 const heading = document.querySelector('h1');
-const jumpButton = document.querySelector('#saltar-mapa');
+const pagina = document.querySelector('main');
+const panel = document.querySelector('#panel-mapa');
+const tituloPanel = document.querySelector('#titulo-panel');
+const contraste = document.querySelector('#alto-contraste');
+const contrasteSistema = matchMedia('(prefers-contrast: more), (forced-colors: active)');
 const mapOptions = document.querySelector('.map-options');
 const panSteps = {ArrowLeft:[45,0], ArrowUp:[0,45], ArrowDown:[0,-45], ArrowRight:[-45,0]};
-const viewButtons = document.querySelectorAll('[data-view]');
+const viewButtons = document.querySelectorAll('nav [data-view]');
+const vistas = Array.from(viewButtons, boton => boton.dataset.view);
+const contenidoPanel = {
+  obras: 'Obras en Reyes Católicos',
+  detalle: 'Itinerario a pie',
+  accesibilidad: 'Accesibilidad y leyenda'
+};
+
+function preferenciaContraste() {
+  try {
+    return localStorage.getItem('alto-contraste');
+  } catch {
+    return null;
+  }
+}
+
+function aplicarContraste(alto) {
+  contraste.checked = alto;
+  document.documentElement.dataset.contraste = alto ? 'alto' : 'normal';
+  draw();
+}
+
+aplicarContraste((preferenciaContraste() ?? String(contrasteSistema.matches)) === 'true');
+contraste.onchange = () => {
+  aplicarContraste(contraste.checked);
+  try {
+    localStorage.setItem('alto-contraste', String(contraste.checked));
+  } catch {
+    // La preferencia se aplica en la página aunque el navegador limite el almacenamiento.
+  }
+};
+contrasteSistema.addEventListener('change', () => {
+  if (preferenciaContraste() === null) aplicarContraste(contrasteSistema.matches);
+});
+
+document.querySelectorAll('[data-panel]').forEach(boton => {
+  boton.onclick = () => {
+    const destino = boton.dataset.panel;
+    for (const id of Object.keys(contenidoPanel)) {
+      document.getElementById(id).hidden = id !== destino;
+    }
+    tituloPanel.textContent = contenidoPanel[destino];
+    panel.showModal();
+    tituloPanel.focus();
+  };
+});
 
 function project([x,y], z=0) {
   const dx=x-camera.x, dy=y-camera.y, c=Math.cos(camera.angle), s=Math.sin(camera.angle);
@@ -23,16 +72,16 @@ function shape(points, fill, stroke, weight=1, closed=true) {
   if(fill){ctx.fillStyle=fill;ctx.fill();}
   if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=weight;ctx.stroke();}
 }
-function building(footprint) {
+function building(footprint, altoContraste) {
   const base=footprint.map(p=>project(p)),roof=footprint.map(p=>project(p,8));
   for(let i=0;i<base.length;i++){
     const j=(i+1)%base.length;
     if(base[j][0]<base[i][0]){
-      const shade=base[j][1]<base[i][1]?'#c3cbc5':'#d0d6cf';
+      const shade=altoContraste ? '#bcbcbc' : base[j][1]<base[i][1]?'#c3cbc5':'#d0d6cf';
       shape([base[i],base[j],roof[j],roof[i]],shade,'#bac3c0',0.4);
     }
   }
-  shape(roof,'#e1e4de','#cbd0c8',0.55);
+  shape(roof, altoContraste ? '#f4f4f4' : '#e1e4de', altoContraste ? '#696969' : '#cbd0c8',0.75);
 }
 function anguloInicial() {
   if (width < 600) return selected === null ? -1.17 : -1.10;
@@ -50,6 +99,7 @@ function escalaBase() {
 function draw() {
   if (!width || !height) return;
   const narrow = width < 600;
+  const altoContraste = contraste.checked;
   scale = escalaBase()*camera.zoom;
   ctx.clearRect(0,0,width,height);
   ctx.lineJoin='round';ctx.lineCap='round';
@@ -61,13 +111,13 @@ function draw() {
   for(const footprint of plano.edificios)shape(footprint.map(p=>project(p)),'#c8ceca');
   ctx.restore();
   const depth=p=>p.reduce((sum,v)=>sum+project(v)[1],0)/p.length;
-  [...plano.edificios].sort((a,b)=>depth(a)-depth(b)).forEach(building);
+  [...plano.edificios].sort((a,b)=>depth(a)-depth(b)).forEach(footprint => building(footprint, altoContraste));
   pins=[];
   const used=[];
   plano.tramos.forEach((t,i)=>{
     if (selected !== null && selected !== i) return;
     const area=t.zona.map(p=>project(p));
-    shape(area,'#f6dfd2','#8c573c',1.1);
+    shape(area,altoContraste?'#fff5cb':'#f6dfd2',altoContraste?'#602600':'#8c573c',1.1);
     ctx.save();ctx.clip();
     const x=area.map(p=>p[0]),y=area.map(p=>p[1]),top=Math.max(0,Math.min(...y)),bottom=Math.min(height,Math.max(...y));
     const paso=clamp(scale*3,7,40);
@@ -75,15 +125,15 @@ function draw() {
     const right=Math.min(width,Math.max(...x));
     const offset=(area[0][0]+area[0][1]-bottom)%paso;
     for(let a=Math.floor(left/paso)*paso+offset;a<right+paso;a+=paso){
-      shape([[a,bottom],[a+bottom-top,top]],null,'#a66b4d',0.85,false);
+      shape([[a,bottom],[a+bottom-top,top]],null,altoContraste?'#602600':'#a66b4d',0.85,false);
     }
     ctx.restore();
 
-    const band = clamp(1.35 * scale, 2.15, 9);
+    const band = clamp(1.35 * scale, altoContraste ? 3.2 : 2.15, 9);
     const paths = t.lineas.map(line => line.map(p => project(p)));
     // Paint all outlines first so junctions read as one pedestrian corridor.
     paths.forEach(path => shape(path, null, '#fff', band + 1.4, false));
-    paths.forEach(path => shape(path, null, '#176394', band, false));
+    paths.forEach(path => shape(path, null, altoContraste ? '#002845' : '#176394', band, false));
     const ref=referencias[t.id];
     dibujarCerramiento(vallas[i],selected !== null);
     ref.barreras.forEach(dibujarBarrera);
@@ -151,6 +201,7 @@ plano.tramos.forEach((t,i)=>{
   flecha.textContent = '→';
   flecha.setAttribute('aria-hidden', 'true');
   link.append(numero, texto, flecha);
+  link.onclick = () => { if (panel.open) panel.close(); };
   segments.append(link);
 });
 
@@ -164,8 +215,11 @@ function reset(){
 }
 
 function updateWork(t) {
-  document.querySelector('#obras').hidden = Boolean(t);
-  document.querySelector('#detalle').hidden = !t;
+  document.querySelector('[data-panel="detalle"]').hidden = !t;
+  for (const enlace of segments.querySelectorAll('a')) {
+    if (enlace.hash === '#obra/' + t?.id) enlace.setAttribute('aria-current', 'true');
+    else enlace.removeAttribute('aria-current');
+  }
   mapOptions.open = false;
   document.querySelector('#documentacion').open = false;
 
@@ -182,12 +236,11 @@ function updateWork(t) {
     document.querySelector('#abrir-recorte').href = 'recursos/plano-' + t.id + '.webp';
   }
 
-  jumpButton.textContent = t ? 'Leer el itinerario' : 'Ir a la lista de obras';
   canvas.setAttribute('aria-label', t ? 'Plano de ' + t.nombre : 'Plano general de Reyes Católicos');
 }
 function openAddress() {
-  const ruta = location.hash.match(/^#(obra|avisos)(?:\/([a-z-]+))?$/);
-  const vista = ruta?.[1] === 'avisos' ? 'avisos' : 'mapa';
+  const ruta = location.hash.match(/^#(obra|avisos|comunicaciones)(?:\/([a-z-]+))?$/);
+  const vista = vistas.includes(ruta?.[1]) ? ruta[1] : 'mapa';
   const indice = plano.tramos.findIndex(tramo => tramo.id === ruta?.[2]);
   const actual = indice < 0 ? null : indice;
   const encuadrar = !width || selected !== actual;
@@ -294,38 +347,38 @@ canvas.onkeydown=e=>{
   if(e.key==='Home'){e.preventDefault();reset();}
 };
 function showView(id){
-  document.querySelector('#vista-mapa').hidden=id!=='mapa';
-  jumpButton.hidden=id!=='mapa';
-  document.querySelector('#vista-avisos').hidden=id!=='avisos';
+  if (panel.open) panel.close();
+  pagina.dataset.view = id;
+  for (const vista of vistas) {
+    document.getElementById('vista-' + vista).hidden = vista !== id;
+  }
   document.querySelector('#general').hidden=id!=='mapa'||selected===null;
   viewButtons.forEach(btn=>{
     if(btn.dataset.view===id)btn.setAttribute('aria-current','page');
     else btn.removeAttribute('aria-current');
   });
   const t=plano.tramos[selected];
-  const titulo=id==='avisos'?'Avisos de obra':(t?.nombre || 'Mapa general');
+  const titulos = {mapa:t?.nombre || 'Mapa general', avisos:'Avisos de obra', comunicaciones:'Comunicaciones'};
+  const titulo = titulos[id];
   heading.textContent=titulo;
   document.title=titulo+' · Paso peatonal';
   if(id==='mapa')resize();
 }
 function focusHeading() {
   heading.focus({preventScroll:true});
-  document.querySelector('main').scrollTop = 0;
+  pagina.scrollTop = 0;
   window.scrollTo(0, 0);
 }
 function activateView(id) {
   if (document.querySelector('[data-view][aria-current]').dataset.view === id) return;
   const tramo = plano.tramos[selected]?.id;
-  if (id === 'avisos') location.hash = tramo ? 'avisos/' + tramo : 'avisos';
-  else location.hash = tramo ? 'obra/' + tramo : 'mapa';
+  const destino = id === 'mapa' && tramo ? 'obra' : id;
+  location.hash = tramo ? destino + '/' + tramo : destino;
 }
 viewButtons.forEach(boton => {
   boton.onclick = () => activateView(boton.dataset.view);
 });
 document.querySelector('#volver').onclick = () => activateView('mapa');
-jumpButton.onclick = () => {
-  document.querySelector(selected === null ? '#titulo-obras' : '#titulo-itinerario').focus();
-};
 
 // El lienzo conserva sus gestos para explorar el plano. Fuera de él, un gesto
 // horizontal puede cambiar de vista. Los botones ofrecen la misma navegación.
@@ -333,7 +386,7 @@ let inicioDeslizamiento = null;
 for (const zona of document.querySelectorAll('main, .mast')) {
   zona.addEventListener('touchstart', evento => {
     inicioDeslizamiento = null;
-    if (evento.touches.length !== 1 || evento.target.closest('.stage, a, button, summary')) return;
+    if (panel.open || evento.touches.length !== 1 || evento.target.closest('.stage, a, button, summary')) return;
     const toque = evento.touches[0];
     if (toque.clientX < 24 || toque.clientX > window.innerWidth - 24) return;
     inicioDeslizamiento = toque;
@@ -348,8 +401,8 @@ for (const zona of document.querySelectorAll('main, .mast')) {
     const dy = fin.clientY - inicio.clientY;
     if (Math.abs(dx) < 60 || Math.abs(dx) < 1.6 * Math.abs(dy)) return;
     const actual = document.querySelector('[data-view][aria-current]').dataset.view;
-    if (dx < 0 && actual === 'mapa') activateView('avisos');
-    if (dx > 0 && actual === 'avisos') activateView('mapa');
+    const siguiente = vistas[vistas.indexOf(actual) + (dx < 0 ? 1 : -1)];
+    if (siguiente) activateView(siguiente);
   }, {passive:true});
 }
 

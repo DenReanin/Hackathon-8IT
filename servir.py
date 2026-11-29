@@ -3,7 +3,11 @@
 import argparse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from io import BytesIO
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+from panel import PAGINA_PANEL, SCRIPT_PANEL, generar_qr
 
 
 RAIZ = Path(__file__).resolve().parent
@@ -17,6 +21,10 @@ EXTENSIONES_PUBLICAS = {
 
 class ArchivosPublicos(SimpleHTTPRequestHandler):
     def send_head(self):
+        solicitud = urlsplit(self.path)
+        if solicitud.path in {"/admin", "/admin/", "/admin/carteles.js", "/admin/qr.svg"}:
+            return self.servir_panel(solicitud)
+
         ruta = Path(self.translate_path(self.path)).resolve()
         if ruta == RAIZ and (RAIZ / "index.html").is_file():
             return super().send_head()
@@ -31,6 +39,34 @@ class ArchivosPublicos(SimpleHTTPRequestHandler):
 
         self.send_error(404)
         return None
+
+    def servir_panel(self, solicitud):
+        host = self.headers.get("Host", "").partition(":")[0].lower()
+        if self.client_address[0] != "127.0.0.1" or host not in {"localhost", "127.0.0.1"}:
+            self.send_error(404)
+            return None
+
+        if solicitud.path == "/admin/carteles.js":
+            return self.responder_panel(200, "text/javascript", SCRIPT_PANEL)
+        if solicitud.path != "/admin/qr.svg":
+            return self.responder_panel(200, "text/html", PAGINA_PANEL)
+
+        url = parse_qs(solicitud.query).get("url", [""])[0]
+        try:
+            imagen = generar_qr(url)
+        except ValueError:
+            return self.responder_panel(400, "text/plain", "Introduce un enlace web válido y corto.".encode("utf-8"))
+        except RuntimeError as error:
+            return self.responder_panel(503, "text/plain", str(error).encode("utf-8"))
+        return self.responder_panel(200, "image/svg+xml", imagen)
+
+    def responder_panel(self, estado, tipo, contenido):
+        self.send_response(estado)
+        self.send_header("Content-Type", f"{tipo}; charset=utf-8")
+        self.send_header("Content-Length", str(len(contenido)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        return BytesIO(contenido)
 
 
 def main():
@@ -50,6 +86,7 @@ def main():
 
     with servidor:
         print(f"Demo local en http://127.0.0.1:{servidor.server_port}/", flush=True)
+        print(f"Panel de carteles en http://127.0.0.1:{servidor.server_port}/admin/", flush=True)
         if args.lan:
             print(f"Desde el móvil usa la IP local del ordenador y el puerto {servidor.server_port}.")
         try:
