@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Consulta los itinerarios peatonales y los avisos de las obras en Alicante.">
   <title>Mapa general · Paso peatonal</title>
+  <link rel="icon" href="recursos/icono.svg" type="image/svg+xml">
   <link rel="stylesheet" href="web/estilos.css">
   <script defer src="datos/reyes-catolicos.js"></script>
   <script defer src="datos/referencias.js"></script>
@@ -14,10 +15,7 @@
 <body>
   <header class="mast">
     <div class="brand">
-      <svg aria-hidden="true" viewBox="0 0 36 36">
-        <rect width="36" height="36" rx="11" fill="#134ef5"/>
-        <path d="M7 25 15 13h7l-8 12zm10 0 8-12h5l-8 12z" fill="white"/>
-      </svg>
+      <img src="recursos/icono.svg" width="30" height="30" alt="">
       Paso peatonal
     </div>
     <span>Prototipo para Aguas de Alicante</span>
@@ -31,7 +29,7 @@
     </div>
     <noscript><p>Activa JavaScript para consultar el mapa interactivo.</p></noscript>
 
-    <section id="mapa" aria-label="Mapa peatonal">
+    <section id="vista-mapa" aria-label="Mapa peatonal">
       <p id="ayuda-mapa" class="solo-lector">Usa las flechas del teclado para desplazar el mapa, más y menos para cambiar el zoom e Inicio para recuperar el encuadre. También puedes utilizar los botones alrededor del mapa.</p>
       <div class="stage">
         <canvas id="map" tabindex="0" role="img" aria-label="Plano interactivo" aria-describedby="ayuda-mapa"></canvas>
@@ -82,7 +80,7 @@
       </section>
     </section>
 
-    <section id="avisos" hidden>
+    <section id="vista-avisos" hidden>
       <article>
         <small>Información del plano · Noviembre de 2026</small>
         <h2>Dos zonas de obra en Reyes Católicos</h2>

@@ -37,8 +37,9 @@ Añade el fragmento correspondiente a la dirección pública del sitio. Cada eti
 | Óscar Esplá – Churruca | `#obra/saneamiento` |
 | Pintor Aparicio – Portugal | `#obra/abastecimiento` |
 | Mapa general | `#mapa` |
+| Avisos | `#avisos` |
 
-La portada sin fragmento abre el mapa general con las dos obras. La referencia es la obra asociada al cartel. El visor funciona sin solicitar ubicación al teléfono.
+La portada sin fragmento abre el mapa general con las dos obras. Si abres Avisos desde una obra, la dirección conserva el tramo para poder volver a su ficha. El visor funciona sin solicitar ubicación al teléfono.
 
 ## Origen del modelo
 

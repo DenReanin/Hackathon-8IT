@@ -55,7 +55,7 @@ canvas:focus { outline: 3px solid var(--blue); outline-offset: -4px; }
   letter-spacing: -.025em;
 }
 
-.brand svg { width: 30px; flex: none; }
+.brand img { width: 30px; height: auto; flex: none; }
 .mast > span { color: #505d64; font-size: .875rem; }
 
 main {
@@ -293,7 +293,7 @@ nav [aria-current] { background: var(--blue-light); color: var(--blue); font-wei
 
 @media (max-width: 650px) {
   .brand { font-size: 1rem; }
-  .brand svg { width: 26px; }
+  .brand img { width: 26px; }
   main { padding: 12px 12px 20px; }
   .heading { display: block; margin-bottom: 4px; }
   .stage { height: clamp(250px, 42svh, 440px); border-radius: 14px; }
