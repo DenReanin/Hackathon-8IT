@@ -3,7 +3,10 @@
 from ctypes import CDLL, POINTER, Structure, c_char_p, c_int, c_ubyte
 from ctypes.util import find_library
 from functools import lru_cache
+from io import BytesIO
+from struct import unpack
 from threading import Lock
+from textwrap import wrap
 from urllib.parse import urlsplit
 
 
@@ -29,14 +32,17 @@ def biblioteca_qr():
     return qr
 
 
-def generar_qr(url):
-    datos = url.encode("utf-8")
-    if len(datos) > 512 or any(letra.isspace() or ord(letra) < 32 for letra in url):
+def comprobar_url(url):
+    if len(url.encode("utf-8")) > 512 or any(letra.isspace() or ord(letra) < 32 for letra in url):
         raise ValueError("El enlace es demasiado largo o contiene espacios.")
     direccion = urlsplit(url)
     if direccion.scheme not in {"http", "https"} or not direccion.hostname or direccion.username is not None:
         raise ValueError("Introduce una dirección web HTTP o HTTPS.")
 
+
+def codificar_qr(url):
+    comprobar_url(url)
+    datos = url.encode("utf-8")
     qr = biblioteca_qr()
     with bloqueo_qr:
         codigo = qr.QRcode_encodeData(len(datos), datos, 0, NIVEL_MEDIO)
@@ -48,13 +54,19 @@ def generar_qr(url):
         finally:
             qr.QRcode_free(codigo)
 
+    return ancho, modulos
+
+
+def puntos_qr(ancho, modulos):
+    for i, modulo in enumerate(modulos):
+        if modulo & 1:
+            yield i % ancho + MARGEN_QR, i // ancho + MARGEN_QR
+
+
+def generar_qr(url):
+    ancho, modulos = codificar_qr(url)
     lado = ancho + 2 * MARGEN_QR
-    trazos = "".join(
-        f"M{x + MARGEN_QR},{y + MARGEN_QR}h1v1h-1z"
-        for y in range(ancho)
-        for x in range(ancho)
-        if modulos[y * ancho + x] & 1
-    )
+    trazos = "".join(f"M{x},{y}h1v1h-1z" for x, y in puntos_qr(ancho, modulos))
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {lado} {lado}" '
         f'width="{lado}" height="{lado}" shape-rendering="crispEdges">'
@@ -62,235 +74,145 @@ def generar_qr(url):
     ).encode("utf-8")
 
 
+ANCHO_A4 = 595.28
+ALTO_A4 = 841.89
+LADO_CODIGO = 228
+TOPE_IMAGEN = 1200
+
+
+def cargar_imagen(cairo, datos):
+    if len(datos) < 24 or datos[:16] != b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR":
+        raise ValueError("La imagen AQR no es un PNG válido.")
+    ancho, alto = unpack(">II", datos[16:24])
+    if not (1 <= ancho <= TOPE_IMAGEN and 1 <= alto <= TOPE_IMAGEN):
+        raise ValueError("La imagen AQR supera el tamaño permitido.")
+    try:
+        return cairo.ImageSurface.create_from_png(BytesIO(datos))
+    except cairo.Error as error:
+        raise ValueError("No se pudo abrir la imagen AQR.") from error
+
+
+def dibujar_codigo(ctx, cairo, url, imagen_aqr):
+    izquierda = (ANCHO_A4 - LADO_CODIGO) / 2
+    arriba = 236
+    if imagen_aqr is None:
+        ancho, modulos = codificar_qr(url)
+        escala = LADO_CODIGO / (ancho + 2 * MARGEN_QR)
+        for x, y in puntos_qr(ancho, modulos):
+            ctx.rectangle(izquierda + x * escala, arriba + y * escala, escala, escala)
+        ctx.fill()
+        return
+
+    imagen = cargar_imagen(cairo, imagen_aqr)
+    ancho, alto = imagen.get_width(), imagen.get_height()
+    escala = LADO_CODIGO / max(ancho, alto)
+    ctx.save()
+    ctx.translate(
+        izquierda + (LADO_CODIGO - ancho * escala) / 2,
+        arriba + (LADO_CODIGO - alto * escala) / 2,
+    )
+    ctx.scale(escala, escala)
+    ctx.set_source_surface(imagen)
+    ctx.get_source().set_filter(cairo.FILTER_NEAREST)
+    ctx.paint()
+    ctx.restore()
+
+
+def generar_cartel_pdf(titulo, url, imagen_aqr=None):
+    comprobar_url(url)
+    if not titulo.strip() or len(titulo) > 100 or not titulo.isprintable():
+        raise ValueError("Introduce un nombre de tramo válido.")
+    try:
+        import cairo
+    except ImportError as error:
+        raise RuntimeError("Instala python3-cairo para descargar el PDF.") from error
+
+    salida = BytesIO()
+    superficie = cairo.PDFSurface(salida, ANCHO_A4, ALTO_A4)
+    superficie.set_metadata(cairo.PDF_METADATA_TITLE, titulo)
+    ctx = cairo.Context(superficie)
+    ctx.set_source_rgb(1, 1, 1)
+    ctx.paint()
+    ctx.set_source_rgb(0.08, 0.13, 0.17)
+
+    def centrar(texto, y):
+        ancho = ctx.text_extents(texto).x_advance
+        ctx.move_to((ANCHO_A4 - ancho) / 2, y)
+        ctx.show_text(texto)
+
+    ctx.select_font_face("Sans")
+    ctx.set_font_size(17)
+    centrar("Itinerario peatonal", 143)
+    ctx.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+    ctx.set_font_size(32)
+    ancho_titulo = ctx.text_extents(titulo).x_advance
+    if ancho_titulo > ANCHO_A4 - 100:
+        ctx.set_font_size(32 * (ANCHO_A4 - 100) / ancho_titulo)
+    centrar(titulo, 194)
+
+    ctx.set_source_rgb(0, 0, 0)
+    dibujar_codigo(ctx, cairo, url, imagen_aqr)
+
+    ctx.select_font_face("Monospace")
+    ctx.set_font_size(11)
+    for i, linea in enumerate(wrap(url, width=68, break_on_hyphens=False)):
+        centrar(linea, 501 + i * 16)
+
+    superficie.finish()
+    return salida.getvalue()
+
+
 PAGINA_PANEL = """<!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Carteles · Paso peatonal</title>
+  <title>Carteles de obra · Paso peatonal</title>
   <link rel="icon" href="/recursos/icono.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/admin/carteles.css">
   <script defer src="/datos/reyes-catolicos.js"></script>
   <script defer src="/admin/carteles.js"></script>
-  <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; background: #f5f7f9; color: #182125; font: 1rem/1.5 system-ui, sans-serif; }
-    main { max-width: 58rem; margin: auto; padding: 24px 16px; }
-    h1, h2 { margin: 0 0 12px; line-height: 1.2; }
-    a { color: #1742a6; }
-    .zona { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 16px; }
-    form, #cartel { padding: 20px; background: #fff; border: 1px solid #7c8a91; border-radius: 12px; }
-    label { display: block; font-weight: 650; }
-    input, select, button { font: inherit; min-height: 44px; color: inherit; }
-    input, select { width: 100%; margin: 4px 0 12px; padding: 6px 8px; border: 1px solid #7c8a91; border-radius: 6px; }
-    button { padding: 6px 12px; border: 1px solid #1742a6; border-radius: 7px; background: #fff; color: #1742a6; cursor: pointer; }
-    button:disabled { opacity: .55; cursor: default; }
-    :focus-visible { outline: 3px solid #1742a6; outline-offset: 2px; }
-    .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-    .opciones-aqr { margin-top: 16px; padding-top: 12px; border-top: 1px solid #7c8a91; }
-    .opciones-aqr summary { width: fit-content; padding-block: 10px; color: #1742a6; cursor: pointer; font-weight: 650; }
-    #cartel { text-align: center; margin: 0; }
-    .codigo-cartel { display: block; width: min(100%, 220px); height: auto; margin: 8px auto; }
-    #direccion { overflow-wrap: anywhere; }
-    #destino { margin-bottom: 4px; font-weight: 600; }
-    [hidden] { display: none !important; }
-    @page { size: A4; margin: 18mm; }
-    @media print {
-      body { background: white; color: black; }
-      .interfaz, form { display: none; }
-      main { max-width: none; padding: 0; }
-      .zona { display: block; }
-      #cartel { border: 0; border-radius: 0; padding: 12mm 0; break-inside: avoid; }
-      h2 { font-size: 28pt; }
-      .codigo-cartel { width: 70mm; print-color-adjust: exact; }
-      #direccion { color: black; font-size: 12pt; }
-    }
-  </style>
 </head>
 <body>
+  <header class="cabecera">
+    <span><img src="/recursos/icono.svg" width="28" height="28" alt=""> Paso peatonal</span>
+    <a href="/">Ver el mapa</a>
+  </header>
   <main>
-    <header class="interfaz">
-      <p><a href="/">Volver a la demo</a></p>
-      <h1>Carteles de obra</h1>
-      <p>Genera un QR para la ficha peatonal de cada tramo.</p>
-    </header>
+    <h1>Carteles de obra</h1>
     <div class="zona">
       <form id="opciones">
-        <label for="obra">Obra</label>
+        <label for="obra">Tramo</label>
         <select id="obra" required></select>
-        <label for="base">Dirección pública de la web</label>
-        <input id="base" type="url" value="https://denreanin.github.io/Hackathon-8IT/" maxlength="430" required>
-        <button type="submit">Generar cartel</button>
-        <div class="acciones">
-          <button type="button" id="copiar" disabled>Copiar enlace</button>
-          <button type="button" id="imprimir" disabled>Imprimir o guardar PDF</button>
-        </div>
+        <button class="principal" type="submit" id="descargar" disabled>Descargar cartel en PDF</button>
+        <button class="secundario" type="button" id="copiar" disabled>Copiar enlace</button>
         <p id="estado" role="status"></p>
-        <details class="opciones-aqr">
-          <summary>QR accesible NaviLens</summary>
-          <p>Copia el enlace de esta obra, pégalo en el generador oficial y descarga el código como imagen.</p>
-          <p><a href="https://accessibleqrcode.navilens.com/" target="_blank" rel="noopener noreferrer">Abrir el generador NaviLens (nueva pestaña)</a></p>
-          <label for="archivo-aqr">Importar imagen AQR de esta obra</label>
-          <input type="file" id="archivo-aqr" accept=".png,.jpg,.jpeg,.webp,.svg" aria-describedby="ayuda-aqr" disabled>
-          <small id="ayuda-aqr">PNG, JPG, WebP o SVG. Escanea el código y comprueba que abre este tramo antes de imprimir.</small>
-          <div class="acciones">
-            <button type="button" id="quitar-aqr" hidden>Volver al QR estándar</button>
-          </div>
-          <p id="estado-aqr" role="status"></p>
+
+        <details>
+          <summary>Enlace público</summary>
+          <label for="base" class="solo-lector">Dirección pública de la web</label>
+          <input id="base" type="url" value="https://denreanin.github.io/Hackathon-8IT/" maxlength="430" required>
         </details>
-        <p>Para probar NFC, graba el enlace copiado como URL en una etiqueta y acércala a un móvil compatible.</p>
+        <details>
+          <summary>NaviLens</summary>
+          <a href="https://accessibleqrcode.navilens.com/" target="_blank" rel="noopener noreferrer">Generar AQR <span class="solo-lector">(nueva pestaña)</span><span aria-hidden="true">↗</span></a>
+          <label for="archivo-aqr">Imagen AQR</label>
+          <input type="file" id="archivo-aqr" accept=".png,.jpg,.jpeg,.webp,.svg" disabled>
+          <button type="button" id="quitar-aqr" hidden>Quitar imagen</button>
+        </details>
       </form>
-      <section id="cartel" aria-labelledby="nombre" hidden>
-        <p>Reyes Católicos · Alicante</p>
-        <h2 id="nombre"></h2>
-        <img id="qr" class="codigo-cartel" width="220" height="220" alt="Código QR para abrir la ficha peatonal">
-        <img id="aqr" class="codigo-cartel" width="220" height="220" alt="Código QR accesible NaviLens para abrir la ficha peatonal" hidden>
-        <p id="destino">Consulta el itinerario peatonal</p>
-        <a id="direccion"></a>
+
+      <section class="vista-previa" aria-label="Vista previa del cartel">
+        <div id="cartel" hidden>
+          <p>Itinerario peatonal</p>
+          <h2 id="nombre"></h2>
+          <img id="qr" width="220" height="220" alt="Código QR del tramo">
+          <img id="aqr" width="220" height="220" alt="Imagen del código NaviLens" hidden>
+          <a id="direccion"></a>
+        </div>
       </section>
     </div>
   </main>
 </body>
 </html>
-""".encode("utf-8")
-
-
-SCRIPT_PANEL = r"""const form = document.querySelector('#opciones');
-const obras = document.querySelector('#obra');
-const base = document.querySelector('#base');
-const tarjeta = document.querySelector('#cartel');
-const imagen = document.querySelector('#qr');
-const direccion = document.querySelector('#direccion');
-const copiar = document.querySelector('#copiar');
-const imprimir = document.querySelector('#imprimir');
-const estado = document.querySelector('#estado');
-const archivoAqr = document.querySelector('#archivo-aqr');
-const imagenAqr = document.querySelector('#aqr');
-const quitarAqr = document.querySelector('#quitar-aqr');
-const estadoAqr = document.querySelector('#estado-aqr');
-let revision = 0;
-let imagenTemporal;
-let aqrTemporal;
-
-for (const obra of plano.tramos) {
-  obras.add(new Option(obra.nombre, obra.id));
-}
-
-function restablecerCodigo() {
-  if (aqrTemporal) URL.revokeObjectURL(aqrTemporal);
-  aqrTemporal = undefined;
-  imagenAqr.removeAttribute('src');
-  imagenAqr.hidden = true;
-  imagen.hidden = false;
-  quitarAqr.hidden = true;
-}
-
-function limpiar() {
-  revision++;
-  restablecerCodigo();
-  archivoAqr.value = '';
-  archivoAqr.disabled = true;
-  estadoAqr.textContent = '';
-  if (imagenTemporal) URL.revokeObjectURL(imagenTemporal);
-  imagenTemporal = undefined;
-  tarjeta.hidden = true;
-  copiar.disabled = true;
-  imprimir.disabled = true;
-  estado.textContent = '';
-}
-
-async function generar() {
-  limpiar();
-  const actual = revision;
-  let url;
-  try {
-    url = new URL(base.value);
-  } catch {
-    estado.textContent = 'Introduce un enlace web válido.';
-    return;
-  }
-  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
-    estado.textContent = 'Introduce un enlace público HTTP o HTTPS.';
-    return;
-  }
-  const obra = plano.tramos.find(tramo => tramo.id === obras.value);
-  url.hash = 'obra/' + obra.id;
-  const parametros = new URLSearchParams({url: url.href});
-  try {
-    const respuesta = await fetch('/admin/qr.svg?' + parametros);
-    if (!respuesta.ok) throw new Error(await respuesta.text());
-    const blob = await respuesta.blob();
-    if (actual !== revision) return;
-    imagenTemporal = URL.createObjectURL(blob);
-    imagen.src = imagenTemporal;
-    await imagen.decode();
-    if (actual !== revision) return;
-    document.querySelector('#nombre').textContent = obra.nombre;
-    document.title = 'Cartel · ' + obra.nombre;
-    direccion.href = url.href;
-    direccion.textContent = url.href;
-    tarjeta.hidden = false;
-    copiar.disabled = false;
-    imprimir.disabled = false;
-    archivoAqr.disabled = false;
-    estado.textContent = 'Cartel listo.';
-  } catch (error) {
-    if (actual === revision) estado.textContent = error.message || 'No se pudo generar el cartel.';
-  }
-}
-
-archivoAqr.onchange = async () => {
-  const archivo = archivoAqr.files[0];
-  if (!archivo || tarjeta.hidden) return;
-  if (!/\.(png|jpe?g|webp|svg)$/i.test(archivo.name)) {
-    archivoAqr.value = '';
-    estadoAqr.textContent = 'Selecciona una imagen PNG, JPG, WebP o SVG.';
-    return;
-  }
-
-  restablecerCodigo();
-  const origen = URL.createObjectURL(archivo);
-  aqrTemporal = origen;
-  imagenAqr.src = origen;
-  imprimir.disabled = true;
-  estadoAqr.textContent = '';
-  try {
-    await imagenAqr.decode();
-  } catch {
-    if (aqrTemporal !== origen) return;
-    restablecerCodigo();
-    archivoAqr.value = '';
-    estadoAqr.textContent = 'No se pudo abrir la imagen. El cartel conserva el QR estándar.';
-    imprimir.disabled = false;
-    return;
-  }
-  if (aqrTemporal !== origen) return;
-
-  imagenAqr.hidden = false;
-  imagen.hidden = true;
-  quitarAqr.hidden = false;
-  imprimir.disabled = false;
-  estadoAqr.textContent = 'Imagen AQR incluida en el cartel.';
-};
-
-quitarAqr.onclick = () => {
-  restablecerCodigo();
-  archivoAqr.value = '';
-  estadoAqr.textContent = 'El cartel muestra el QR estándar.';
-  archivoAqr.focus();
-};
-
-form.onsubmit = evento => { evento.preventDefault(); generar(); };
-base.oninput = limpiar;
-obras.onchange = () => { if (form.reportValidity()) generar(); else limpiar(); };
-copiar.onclick = async () => {
-  try {
-    await navigator.clipboard.writeText(direccion.href);
-    estado.textContent = 'Enlace copiado.';
-  } catch {
-    estado.textContent = 'Puedes copiar el enlace desde el cartel.';
-    direccion.focus();
-  }
-};
-imprimir.onclick = () => window.print();
-generar();
 """.encode("utf-8")
