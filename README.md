@@ -2,11 +2,17 @@
 
 Prototipo ciudadano del Hackathon 8IT en Alicante. El mapa permite explorar los tramos peatonales del plano de obra de Reyes Católicos, reconocer cruces, señales y cerramientos y consultar avisos.
 
-## Abrir la demo
+## Ejecutar en local
 
-Abre `index.html` en el navegador. La vista pública funciona desde el disco, sin instalación ni servicios externos.
+Desde la carpeta del proyecto, arranca el servidor con Python 3.
 
-Para servirla por HTTP desde la carpeta del proyecto, ejecuta `python3 -m http.server 8000 --bind 127.0.0.1` y abre `http://localhost:8000/`.
+```sh
+python3 servir.py
+```
+
+Abre `http://127.0.0.1:8000/` y pulsa Ctrl+C en la terminal para detener el servidor. Puedes elegir otro puerto con `python3 servir.py --port 8080`. Para abrir la demo desde el disco, usa `index.html`.
+
+Para probarla en un móvil conectado a la misma red, ejecuta `python3 servir.py --lan` y abre `http://IP-DEL-ORDENADOR:8000/` en el teléfono. El acceso desde la red se habilita con `--lan`.
 
 [Vista móvil](docs/vista-movil.webp) · [Detalle del vallado en Churruca](docs/detalle-vallado.webp)
 
@@ -56,4 +62,10 @@ La línea azul representa el eje del trazado documentado. El punteado se desplaz
 
 ## Publicación en GitHub Pages
 
-La entrada del sitio es `index.html` en la raíz. Tras subir el repositorio a GitHub, selecciona **Settings → Pages → Deploy from a branch**, con la rama `main` y la carpeta `/ (root)`. La web usa rutas relativas y se puede servir bajo el nombre del repositorio.
+La aplicación es HTML, CSS y JavaScript estáticos. El servidor Python se usa durante las pruebas locales. GitHub Pages sirve los mismos archivos directamente desde el repositorio con `.nojekyll` en la raíz.
+
+1. Sube el proyecto a un repositorio público de GitHub.
+2. En **Settings → Pages**, elige **Deploy from a branch** y selecciona **`main`**, **`/ (root)`** y **Save**.
+3. Abre la dirección que indica Pages. Para un repositorio de proyecto suele ser `https://USUARIO.github.io/Hackathon-8IT/`. Añade el fragmento de cada obra a esa dirección para preparar sus carteles QR y NFC.
+
+[Configurar la fuente de publicación de GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) · [Crear un sitio de GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site)
