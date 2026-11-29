@@ -9,6 +9,7 @@ const perfilValla = {
 
 // Enlaces públicos que comparta el equipo. Un valor vacío mantiene el acceso oculto.
 const enlacesWhatsApp = {
+  comunidad: 'https://chat.whatsapp.com/CLErEbi9j5v0rEZr1k0rEu',
   incidencias: '',
   chatGeneral: '',
   canalObras: '',
