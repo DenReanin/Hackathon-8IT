@@ -1,5 +1,7 @@
 const escucharMapa = document.querySelector('.audio-mapa button');
-const selectoresTexto = document.querySelectorAll('[data-tamano-texto]');
+const botonesTamano = document.querySelectorAll('button[data-tamano-texto]');
+const estadoTamano = document.querySelector('#estado-tamano-texto');
+const nombresTamano = ['normal', 'grande', 'muy grande'];
 const resumenGeneral = document.querySelector('#explicacion-obras').textContent;
 const sintesis = window.speechSynthesis;
 const vocesFallidas = new Set();
@@ -101,7 +103,7 @@ for (const boton of document.querySelectorAll('[data-audio]')) {
 function ajustarTamanoTexto(valor) {
   const nivel = ['1', '2', '3'].includes(valor) ? valor : '1';
   document.documentElement.dataset.tamanoTexto = nivel;
-  for (const selector of selectoresTexto) selector.value = nivel;
+  estadoTamano.textContent = 'Tamaño de texto ' + nombresTamano[Number(nivel) - 1] + '.';
 }
 
 try {
@@ -112,11 +114,13 @@ try {
   ajustarTamanoTexto('1');
 }
 
-for (const selector of selectoresTexto) {
-  selector.onchange = () => {
-    ajustarTamanoTexto(selector.value);
+for (const boton of botonesTamano) {
+  boton.onclick = () => {
+    const actual = Number(document.documentElement.dataset.tamanoTexto);
+    const siguiente = String(actual % nombresTamano.length + 1);
+    ajustarTamanoTexto(siguiente);
     try {
-      localStorage.setItem('tamano-texto', selector.value);
+      localStorage.setItem('tamano-texto', siguiente);
     } catch {
       // El tamaño sigue aplicado durante esta visita.
     }

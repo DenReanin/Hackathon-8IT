@@ -21,6 +21,7 @@
     </div>
     <span>Reto de Aguas de Alicante</span>
   </header>
+  <p class="solo-lector" id="estado-tamano-texto" role="status"></p>
 
   <main>
     <div class="heading">
@@ -114,13 +115,7 @@
         </details>
         <div class="controles-lectura" role="group" aria-label="Opciones de lectura">
           <button type="button" data-audio="avisos">Escuchar estado</button>
-          <label class="selector-texto">Texto
-            <select data-tamano-texto aria-label="Tamaño del texto">
-              <option value="1">Normal</option>
-              <option value="2">Grande</option>
-              <option value="3">Muy grande</option>
-            </select>
-          </label>
+          <button type="button" data-tamano-texto aria-describedby="estado-tamano-texto">Tamaño de texto</button>
         </div>
         <p class="audio-estado" role="status"></p>
         <button id="volver" type="button">Ver en el mapa</button>
@@ -130,13 +125,7 @@
       <article class="aviso contenido-lectura" aria-labelledby="titulo-whatsapp">
         <div class="cabecera-comunicaciones">
           <h2 id="titulo-whatsapp">WhatsApp</h2>
-          <label class="selector-texto">Texto
-            <select data-tamano-texto aria-label="Tamaño del texto">
-              <option value="1">Normal</option>
-              <option value="2">Grande</option>
-              <option value="3">Muy grande</option>
-            </select>
-          </label>
+          <button type="button" data-tamano-texto aria-describedby="estado-tamano-texto">Tamaño de texto</button>
         </div>
         <a class="comunidad-whatsapp" data-whatsapp="comunidad" hidden>Unirme a la comunidad de WhatsApp</a>
         <p>Los chats permiten escribir al equipo. Los canales sirven para seguir los avisos.</p>
